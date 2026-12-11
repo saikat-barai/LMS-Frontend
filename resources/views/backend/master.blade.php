@@ -36,6 +36,8 @@
     <!-- Backend Custom CSS -->
     <link rel="stylesheet" href="{{ asset('assets/backend/css/style.css') }}?v={{ filemtime(public_path('assets/backend/css/style.css')) }}">
 
+    @stack('styles')
+
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
 </head>
@@ -128,12 +130,24 @@
                             </span>
                         </a>
 
-                        <a href="#" class="sidebar-nav-link">
+                        <a href="{{ route('admin.courses.index') }}" class="sidebar-nav-link {{ request()->routeIs('admin.courses.*') ? 'is-active' : '' }}">
                             <span class="flex items-center gap-2.5">
                                 <i data-lucide="book-open" class="h-4 w-4"></i>
                                 <span>Courses &amp; Combos</span>
                             </span>
-                            <span class="rounded bg-white/10 px-1.5 py-0.5 text-[11px] font-semibold text-slate-300">18</span>
+                            <span class="rounded bg-white/10 px-1.5 py-0.5 text-[11px] font-semibold text-slate-300">
+                                {{ \Illuminate\Support\Facades\Schema::hasTable('courses') ? str_pad((string) \App\Models\Course::count(), 2, '0', STR_PAD_LEFT) : '00' }}
+                            </span>
+                        </a>
+
+                        <a href="{{ route('admin.course-instructors.index') }}" class="sidebar-nav-link {{ request()->routeIs('admin.course-instructors.*') ? 'is-active' : '' }}">
+                            <span class="flex items-center gap-2.5">
+                                <i data-lucide="user-check" class="h-4 w-4"></i>
+                                <span>Assign Instructors</span>
+                            </span>
+                            <span class="rounded bg-white/10 px-1.5 py-0.5 text-[11px] font-semibold text-slate-300">
+                                {{ (\Illuminate\Support\Facades\Schema::hasTable('courses') && \Illuminate\Support\Facades\Schema::hasTable('course_instructor')) ? str_pad((string) \App\Models\Course::has('instructors')->count(), 2, '0', STR_PAD_LEFT) : '00' }}
+                            </span>
                         </a>
 
                         <a href="#" class="sidebar-nav-link">
@@ -158,12 +172,14 @@
                         People
                     </div>
                     <nav class="space-y-1">
-                        <a href="#" class="sidebar-nav-link">
+                        <a href="{{ route('admin.students.index') }}" class="sidebar-nav-link {{ request()->routeIs('admin.students.*') ? 'is-active' : '' }}">
                             <span class="flex items-center gap-2.5">
                                 <i data-lucide="graduation-cap" class="h-4 w-4"></i>
                                 <span>Students</span>
                             </span>
-                            <span class="rounded bg-white/10 px-1.5 py-0.5 text-[11px] font-semibold text-slate-300">1,840</span>
+                            <span class="rounded bg-white/10 px-1.5 py-0.5 text-[11px] font-semibold text-slate-300">
+                                {{ \Illuminate\Support\Facades\Schema::hasTable('students') ? str_pad((string) \App\Models\Student::count(), 2, '0', STR_PAD_LEFT) : '00' }}
+                            </span>
                         </a>
 
                         <a href="{{ route('admin.instructors.index') }}" class="sidebar-nav-link {{ request()->routeIs('admin.instructors.*') ? 'is-active' : '' }}">
@@ -378,6 +394,7 @@
 
     <!-- Backend Main JS -->
     <script src="{{ asset('assets/backend/js/app.js') }}?v={{ filemtime(public_path('assets/backend/js/app.js')) }}"></script>
+    @stack('scripts')
 </body>
 
 </html>

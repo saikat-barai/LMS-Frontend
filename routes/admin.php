@@ -2,8 +2,11 @@
 
 use App\Http\Controllers\Backend\BatchesController;
 use App\Http\Controllers\Backend\ClassesController;
+use App\Http\Controllers\Backend\CourseInstructorsController;
+use App\Http\Controllers\Backend\CoursesController;
 use App\Http\Controllers\Backend\DashboardController;
 use App\Http\Controllers\Backend\InstructorsController;
+use App\Http\Controllers\Backend\StudentsController;
 use App\Http\Controllers\Backend\SubjectsController;
 use Illuminate\Support\Facades\Route;
 
@@ -40,6 +43,22 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::delete('/{batch}', 'destroy')->name('destroy');
         });
 
+        Route::controller(CoursesController::class)->prefix('courses')->name('courses.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/create', 'create')->name('create');
+            Route::post('/', 'store')->name('store');
+            Route::get('/{course}/edit', 'edit')->name('edit');
+            Route::put('/{course}', 'update')->name('update');
+            Route::delete('/{course}', 'destroy')->name('destroy');
+        });
+
+        Route::controller(CourseInstructorsController::class)->prefix('course-instructors')->name('course-instructors.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->name('store');
+            Route::put('/{course}', 'update')->name('update');
+            Route::delete('/{course}', 'destroy')->name('destroy');
+        });
+
         Route::controller(InstructorsController::class)->prefix('instructors')->name('instructors.')->group(function () {
             Route::get('/', 'index')->name('index');
             Route::get('/create', 'create')->name('create');
@@ -47,6 +66,19 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('/{instructor}/edit', 'edit')->name('edit');
             Route::put('/{instructor}', 'update')->name('update');
             Route::delete('/{instructor}', 'destroy')->name('destroy');
+        });
+
+        Route::controller(StudentsController::class)->prefix('students')->name('students.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/create', 'create')->name('create');
+            Route::post('/', 'store')->name('store');
+            Route::get('/{student}', 'show')->name('show');
+            Route::get('/{student}/edit', 'edit')->name('edit');
+            Route::put('/{student}', 'update')->name('update');
+            Route::delete('/{student}', 'destroy')->name('destroy');
+            Route::post('/{student}/enroll', 'enroll')->name('enroll');
+            Route::delete('/{student}/enrollments/{enrollment}', 'removeEnrollment')->name('enrollments.destroy');
+            Route::post('/{student}/payments', 'recordPayment')->name('payments.store');
         });
     });
 });

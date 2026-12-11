@@ -84,4 +84,15 @@ class Admin extends Authenticatable
         return $this->belongsToMany(Subject::class, 'instructor_subject', 'admin_id', 'subject_id')
             ->withTimestamps();
     }
+
+    /**
+     * Courses and combos assigned to this instructor/teacher.
+     *
+     * @return BelongsToMany<Course, $this>
+     */
+    public function courses(): BelongsToMany
+    {
+        return $this->belongsToMany(Course::class, 'course_instructor', 'admin_id', 'course_id')
+            ->withTimestamps();
+    }
 }

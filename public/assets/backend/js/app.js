@@ -665,4 +665,1215 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     });
+
+    // 10. Courses & Combos Real-Time Search, Type Filter & Quick Preview Modal
+    const courseSearchInput = document.getElementById('course-realtime-search');
+    const courseTableWrapper = document.getElementById('course-table-wrapper');
+    const courseTypeTabs = document.querySelectorAll('[data-course-type-filter]');
+    const courseCountBadge = document.getElementById('course-count-badge');
+    const courseSearchSpinner = document.getElementById('course-search-spinner');
+
+    const previewModal = document.getElementById('course-preview-modal');
+    const previewBody = document.getElementById('course-preview-body');
+    const previewClose = document.getElementById('course-preview-close');
+
+    const closeCoursePreview = () => {
+        if (!previewModal) return;
+        previewModal.classList.add('hidden');
+        previewModal.classList.remove('flex');
+    };
+
+    previewClose?.addEventListener('click', closeCoursePreview);
+    previewModal?.addEventListener('click', (e) => {
+        if (e.target === previewModal) closeCoursePreview();
+    });
+
+    const bindCoursePreviewButtons = () => {
+        document.querySelectorAll('[data-preview-course]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                if (!previewModal || !previewBody) return;
+
+                try {
+                    const item = JSON.parse(btn.getAttribute('data-preview-course') || '{}');
+                    const regular = Number(item.regular_price || 0);
+                    const sale = item.sale_price !== null && item.sale_price !== undefined ? Number(item.sale_price) : regular;
+                    const savings = Math.max(0, regular - sale);
+
+                    const comboItemsHtml = item.type === 'combo' && (item.combo_items || []).length > 0
+                        ? `
+                            <div class="rounded-xl border border-[#3b2670]/15 bg-[#f9f7ff] p-3.5">
+                                <div class="text-xs font-bold text-[#3b2670]">Included Courses (${item.combo_items.length})</div>
+                                <div class="mt-2 space-y-1.5">
+                                    ${item.combo_items.map((title, idx) => `
+                                        <div class="flex items-center gap-2 rounded-lg border border-slate-200/80 bg-white px-3 py-2 text-xs font-medium text-[#3b2670]">
+                                            <span class="font-mono text-[11px] font-bold text-slate-400">#${idx + 1}</span>
+                                            <span>${title}</span>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        `
+                        : '';
+
+                    const subjectsHtml = item.type !== 'combo' && (item.subject_names || []).length > 0
+                        ? `
+                            <div class="flex flex-wrap gap-1.5">
+                                ${item.subject_names.map((s) => `<span class="rounded-lg bg-[#f4f0ff] px-2.5 py-1 text-xs font-semibold text-[#3b2670]">${s}</span>`).join('')}
+                            </div>
+                        `
+                        : '';
+
+                    const fullDescHtml = item.description
+                        ? `<div class="rounded-xl border border-slate-200/80 bg-slate-50/50 p-3.5 text-xs leading-relaxed text-slate-700 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-1.5 [&_ul]:list-disc [&_ul]:pl-5">${item.description}</div>`
+                        : '';
+
+                    previewBody.innerHTML = `
+                        <div class="space-y-4">
+                            <div class="relative aspect-video w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
+                                <img src="${item.thumbnail || ''}" alt="${item.title || ''}" class="h-full w-full object-cover">
+                                <span class="absolute left-3 top-3 rounded-full bg-[#3b2670] px-3 py-1 text-xs font-bold uppercase text-white">
+                                    ${item.type === 'combo' ? 'Combo' : 'Course'}
+                                </span>
+                                <span class="absolute right-3 top-3 rounded-full bg-white/95 px-3 py-1 text-xs font-bold uppercase text-[#3b2670] shadow-xs">
+                                    ${item.delivery_mode === 'offline' ? 'Offline' : 'Online'}
+                                </span>
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="rounded-lg bg-[#f4f0ff] px-2.5 py-1 text-xs font-bold text-[#3b2670]">${item.class_name || ''}</span>
+                                <span class="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">${item.batch_name || ''}</span>
+                            </div>
+
+                            <div>
+                                <h4 class="font-display text-lg font-bold text-slate-900">${item.title || ''}</h4>
+                                ${item.short_description ? `<p class="mt-1 text-xs leading-relaxed text-slate-600 sm:text-sm">${item.short_description}</p>` : ''}
+                            </div>
+
+                            ${subjectsHtml}
+                            ${comboItemsHtml}
+                            ${fullDescHtml}
+
+                            <div class="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3">
+                                <div class="flex items-baseline gap-2">
+                                    <span class="font-display text-xl font-bold text-[#3b2670]">৳${sale.toLocaleString()}</span>
+                                    ${savings > 0 ? `<span class="text-xs text-slate-400 line-through">৳${regular.toLocaleString()}</span>` : ''}
+                                </div>
+                                ${savings > 0 ? `<span class="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-bold text-white">Save ৳${savings.toLocaleString()}</span>` : ''}
+                            </div>
+                        </div>
+                    `;
+
+                    previewModal.classList.remove('hidden');
+                    previewModal.classList.add('flex');
+                } catch (err) {
+                    window.showToast?.('Could not open preview modal.', 'error');
+                }
+            });
+        });
+    };
+
+    bindCoursePreviewButtons();
+
+    if (courseSearchInput && courseTableWrapper) {
+        let activeCourseType = new URLSearchParams(window.location.search).get('type') || 'all';
+        let courseSearchTimeout = null;
+        let courseFetchController = null;
+
+        const fetchCoursesTable = () => {
+            const query = courseSearchInput.value.trim();
+            const baseUrl = courseSearchInput.getAttribute('data-search-url') || window.location.pathname;
+            const url = new URL(baseUrl, window.location.origin);
+
+            if (query !== '') {
+                url.searchParams.set('search', query);
+            }
+            if (activeCourseType !== 'all') {
+                url.searchParams.set('type', activeCourseType);
+            }
+
+            if (courseFetchController) {
+                courseFetchController.abort();
+            }
+            courseFetchController = new AbortController();
+
+            if (courseSearchSpinner) {
+                courseSearchSpinner.classList.remove('hidden');
+                courseSearchSpinner.classList.add('flex');
+            }
+
+            fetch(url.toString(), {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                signal: courseFetchController.signal,
+            })
+                .then((res) => (res.ok ? res.text() : null))
+                .then((html) => {
+                    if (!html) return;
+                    const doc = new DOMParser().parseFromString(html, 'text/html');
+                    const newWrapper = doc.getElementById('course-table-wrapper');
+                    const newBadge = doc.getElementById('course-count-badge');
+
+                    if (newWrapper) {
+                        courseTableWrapper.innerHTML = newWrapper.innerHTML;
+                    }
+                    if (newBadge && courseCountBadge) {
+                        courseCountBadge.textContent = newBadge.textContent;
+                    }
+
+                    window.history.replaceState({}, '', url.toString());
+                    bindCoursePreviewButtons();
+
+                    if (typeof lucide !== 'undefined') {
+                        lucide.createIcons();
+                    }
+                })
+                .catch(() => {
+                    // Ignore abort errors
+                })
+                .finally(() => {
+                    if (courseSearchSpinner) {
+                        courseSearchSpinner.classList.add('hidden');
+                        courseSearchSpinner.classList.remove('flex');
+                    }
+                });
+        };
+
+        courseSearchInput.addEventListener('input', () => {
+            const lowerQuery = courseSearchInput.value.trim().toLowerCase();
+            courseTableWrapper.querySelectorAll('[data-course-row]').forEach((row) => {
+                const rowType = row.getAttribute('data-course-type') || '';
+                const rowText = row.getAttribute('data-search-text') || '';
+                const matchesType = activeCourseType === 'all' || rowType === activeCourseType;
+                const matchesSearch = lowerQuery === '' || rowText.includes(lowerQuery);
+                row.classList.toggle('hidden', !(matchesType && matchesSearch));
+            });
+
+            if (courseSearchTimeout) clearTimeout(courseSearchTimeout);
+            courseSearchTimeout = setTimeout(fetchCoursesTable, 220);
+        });
+
+        courseTypeTabs.forEach((tab) => {
+            tab.addEventListener('click', () => {
+                activeCourseType = tab.getAttribute('data-course-type-filter') || 'all';
+                courseTypeTabs.forEach((btn) => {
+                    const isActive = btn === tab;
+                    btn.classList.toggle('bg-[#3b2670]', isActive);
+                    btn.classList.toggle('text-white', isActive);
+                    btn.classList.toggle('shadow-sm', isActive);
+                    btn.classList.toggle('text-slate-600', !isActive);
+                });
+                fetchCoursesTable();
+            });
+        });
+    }
+
+    // 11. Courses & Combos Create/Edit Builder
+    const builderForm = document.getElementById('course-builder-form');
+    if (builderForm) {
+        const typeInput = document.getElementById('course_type_input');
+        const typeOptions = document.querySelectorAll('[data-select-course-type]');
+        const comboBuilderCard = document.getElementById('combo-builder-card');
+        const liveTypeBadge = document.getElementById('live-preview-type-badge');
+        const liveComboBox = document.getElementById('live-preview-combo-box');
+        const liveComboList = document.getElementById('live-preview-combo-list');
+
+        const titleInput = document.getElementById('course_title_input');
+        const liveTitle = document.getElementById('live-preview-title');
+        const modeSelect = document.getElementById('course_delivery_mode');
+        const liveModeBadge = document.getElementById('live-preview-mode-badge');
+
+        const regularPriceInput = document.getElementById('course_regular_price');
+        const salePriceInput = document.getElementById('course_sale_price');
+        const discountPill = document.getElementById('course-discount-pill');
+        const liveSalePrice = document.getElementById('live-preview-sale-price');
+        const liveRegularPrice = document.getElementById('live-preview-regular-price');
+        const liveSaveText = document.getElementById('live-preview-save-text');
+
+        const thumbInput = document.getElementById('course_thumbnail_input');
+        const thumbFilename = document.getElementById('course-thumb-filename');
+        const liveThumb = document.getElementById('live-preview-thumb');
+        const liveThumbPlaceholder = document.getElementById('live-preview-thumb-placeholder');
+
+        // Type Switcher (Single vs Combo)
+        typeOptions.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const chosen = btn.getAttribute('data-select-course-type') || 'single';
+                if (typeInput) typeInput.value = chosen;
+
+                typeOptions.forEach((opt) => {
+                    const active = opt.getAttribute('data-select-course-type') === chosen;
+                    opt.classList.toggle('border-[#3b2670]', active);
+                    opt.classList.toggle('bg-[#f4f0ff]/60', active);
+                    opt.classList.toggle('border-slate-200', !active);
+                    opt.classList.toggle('bg-slate-50/50', !active);
+
+                    const iconWrap = opt.querySelector('span');
+                    if (iconWrap) {
+                        iconWrap.classList.toggle('bg-[#3b2670]', active);
+                        iconWrap.classList.toggle('text-white', active);
+                        iconWrap.classList.toggle('bg-white', !active);
+                        iconWrap.classList.toggle('text-slate-600', !active);
+                    }
+                });
+
+                comboBuilderCard?.classList.toggle('hidden', chosen !== 'combo');
+                liveComboBox?.classList.toggle('hidden', chosen !== 'combo');
+                if (liveTypeBadge) {
+                    liveTypeBadge.textContent = chosen === 'combo' ? 'Combo' : 'Course';
+                }
+            });
+        });
+
+        // Title -> Live Preview
+        titleInput?.addEventListener('input', () => {
+            const val = titleInput.value.trim();
+            if (liveTitle) {
+                liveTitle.textContent = val || 'Course or Combo Title';
+            }
+        });
+
+        // Custom Class, Batch & Course Mode Dropdowns
+        const classDropdown = document.getElementById('course-class-dropdown');
+        const classTrigger = document.getElementById('course-class-trigger');
+        const classMenu = document.getElementById('course-class-menu');
+        const classLabel = document.getElementById('course-class-label');
+        const classInput = document.getElementById('course_class_id');
+        const liveClassBadge = document.getElementById('live-preview-class-badge');
+
+        const batchDropdown = document.getElementById('course-batch-dropdown');
+        const batchTrigger = document.getElementById('course-batch-trigger');
+        const batchMenu = document.getElementById('course-batch-menu');
+        const batchLabel = document.getElementById('course-batch-label');
+        const batchInput = document.getElementById('course_batch_id');
+        const liveBatchBadge = document.getElementById('live-preview-batch-badge');
+
+        const modeDropdown = document.getElementById('course-mode-dropdown');
+        const modeTrigger = document.getElementById('course-mode-trigger');
+        const modeMenu = document.getElementById('course-mode-menu');
+        const modeLabel = document.getElementById('course-mode-label');
+
+        classTrigger?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            classMenu?.classList.toggle('hidden');
+            batchMenu?.classList.add('hidden');
+            modeMenu?.classList.add('hidden');
+        });
+
+        batchTrigger?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            batchMenu?.classList.toggle('hidden');
+            classMenu?.classList.add('hidden');
+            modeMenu?.classList.add('hidden');
+        });
+
+        modeTrigger?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            modeMenu?.classList.toggle('hidden');
+            classMenu?.classList.add('hidden');
+            batchMenu?.classList.add('hidden');
+        });
+
+        document.addEventListener('click', (e) => {
+            if (classDropdown && !classDropdown.contains(e.target)) classMenu?.classList.add('hidden');
+            if (batchDropdown && !batchDropdown.contains(e.target)) batchMenu?.classList.add('hidden');
+            if (modeDropdown && !modeDropdown.contains(e.target)) modeMenu?.classList.add('hidden');
+        });
+
+        document.querySelectorAll('[data-course-class-option]').forEach((opt) => {
+            opt.addEventListener('click', () => {
+                const id = opt.getAttribute('data-id') || '';
+                const name = opt.getAttribute('data-name') || '';
+                if (classInput) classInput.value = id;
+                if (classLabel) classLabel.textContent = name;
+                if (liveClassBadge) liveClassBadge.textContent = name;
+                classMenu?.classList.add('hidden');
+            });
+        });
+
+        document.querySelectorAll('[data-course-batch-option]').forEach((opt) => {
+            opt.addEventListener('click', () => {
+                const id = opt.getAttribute('data-id') || '';
+                const name = opt.getAttribute('data-name') || '';
+                if (batchInput) batchInput.value = id;
+                if (batchLabel) batchLabel.textContent = name;
+                if (liveBatchBadge) liveBatchBadge.textContent = name;
+                batchMenu?.classList.add('hidden');
+            });
+        });
+
+        const modeOptions = document.querySelectorAll('[data-course-mode-option]');
+        modeOptions.forEach((opt) => {
+            opt.addEventListener('click', () => {
+                const value = opt.getAttribute('data-value') || 'online';
+                const label = opt.getAttribute('data-label') || 'Online';
+
+                if (modeSelect) modeSelect.value = value;
+                if (modeLabel) modeLabel.textContent = label;
+                if (liveModeBadge) liveModeBadge.textContent = label;
+
+                modeOptions.forEach((item) => {
+                    const isSelected = item === opt;
+                    item.classList.toggle('bg-[#f4f0ff]', isSelected);
+                    item.classList.toggle('text-[#3b2670]', isSelected);
+                    item.classList.toggle('text-slate-700', !isSelected);
+                    item.querySelector('.course-mode-check')?.classList.toggle('hidden', !isSelected);
+                });
+
+                modeMenu?.classList.add('hidden');
+            });
+        });
+
+        // Serialized Combo Course Items Builder (Type OR Quick Add)
+        const comboContainer = document.getElementById('combo-items-container');
+        const addComboBtn = document.getElementById('add-combo-item-btn');
+
+        const syncComboItemsPreview = () => {
+            if (!comboContainer) return;
+            const rows = comboContainer.querySelectorAll('.combo-item-row');
+            const items = [];
+
+            rows.forEach((row, idx) => {
+                const badge = row.querySelector('.combo-item-index');
+                if (badge) badge.textContent = `#${idx + 1}`;
+                const input = row.querySelector('.combo-item-input');
+                const val = input ? input.value.trim() : '';
+                if (val !== '') items.push(val);
+            });
+
+            if (liveComboList) {
+                liveComboList.innerHTML = items.length > 0
+                    ? items.map((t) => `<li class="rounded-lg border border-[#3b2670]/12 bg-white px-3 py-1.5 text-center shadow-sm">${t}</li>`).join('')
+                    : '<li class="text-slate-400">Add courses below to preview...</li>';
+            }
+        };
+
+        const createComboRow = (initialValue = '') => {
+            if (!comboContainer) return null;
+            const row = document.createElement('div');
+            row.className = 'combo-item-row flex items-center gap-2.5';
+            row.innerHTML = `
+                <span class="combo-item-index grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#f4f0ff] font-mono text-xs font-bold text-[#3b2670]">
+                    #1
+                </span>
+                <input
+                    type="text"
+                    name="combo_items[]"
+                    value="${initialValue.replace(/"/g, '&quot;')}"
+                    placeholder="Type course name (e.g., Bangla Basic To Pro)"
+                    class="admin-input combo-item-input h-10 flex-1 rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 text-sm font-medium text-slate-800 placeholder:text-slate-400"
+                >
+                <button
+                    type="button"
+                    class="remove-combo-item-btn grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-200 text-slate-400 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+                    title="Remove course"
+                >
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                </button>
+            `;
+            comboContainer.appendChild(row);
+            bindComboRowEvents(row);
+            syncComboItemsPreview();
+            return row;
+        };
+
+        const bindComboRowEvents = (row) => {
+            row.querySelector('.combo-item-input')?.addEventListener('input', syncComboItemsPreview);
+            row.querySelector('.remove-combo-item-btn')?.addEventListener('click', () => {
+                if (comboContainer && comboContainer.querySelectorAll('.combo-item-row').length > 1) {
+                    row.remove();
+                    syncComboItemsPreview();
+                } else {
+                    const input = row.querySelector('.combo-item-input');
+                    if (input) input.value = '';
+                    syncComboItemsPreview();
+                }
+            });
+        };
+
+        comboContainer?.querySelectorAll('.combo-item-row').forEach(bindComboRowEvents);
+        syncComboItemsPreview();
+
+        addComboBtn?.addEventListener('click', () => {
+            const row = createComboRow('');
+            row?.querySelector('.combo-item-input')?.focus();
+        });
+
+        document.querySelectorAll('[data-quick-add-course]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const courseTitle = btn.getAttribute('data-quick-add-course') || '';
+                if (!courseTitle || !comboContainer) return;
+
+                const emptyInput = Array.from(comboContainer.querySelectorAll('.combo-item-input'))
+                    .find((inp) => inp.value.trim() === '');
+
+                if (emptyInput) {
+                    emptyInput.value = courseTitle;
+                    syncComboItemsPreview();
+                } else {
+                    createComboRow(courseTitle);
+                }
+            });
+        });
+
+        // Pricing & Savings Live Updater
+        const syncPricingPreview = () => {
+            const reg = Math.max(0, Number(regularPriceInput?.value || 0));
+            const rawSale = salePriceInput?.value;
+            const sale = rawSale !== '' && rawSale !== undefined ? Math.max(0, Number(rawSale)) : reg;
+            const savings = Math.max(0, reg - sale);
+            const pct = reg > 0 && savings > 0 ? Math.round((savings / reg) * 100) : 0;
+
+            if (discountPill) {
+                discountPill.textContent = savings > 0
+                    ? `Save ৳${savings.toLocaleString()} (${pct}% OFF)`
+                    : 'No Discount';
+            }
+            if (liveSalePrice) liveSalePrice.textContent = `৳${sale.toLocaleString()}`;
+            if (liveRegularPrice) {
+                liveRegularPrice.textContent = `৳${reg.toLocaleString()}`;
+                liveRegularPrice.classList.toggle('hidden', savings <= 0);
+            }
+            if (liveSaveText) {
+                liveSaveText.textContent = savings > 0 ? `Save ৳${savings.toLocaleString()}` : '';
+            }
+        };
+
+        regularPriceInput?.addEventListener('input', syncPricingPreview);
+        salePriceInput?.addEventListener('input', syncPricingPreview);
+        syncPricingPreview();
+
+        // Thumbnail Upload Live Preview
+        thumbInput?.addEventListener('change', (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            if (thumbFilename) thumbFilename.textContent = file.name;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                if (liveThumb && ev.target?.result) {
+                    liveThumb.src = ev.target.result;
+                    liveThumb.classList.remove('hidden');
+                    liveThumbPlaceholder?.classList.add('hidden');
+                }
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    // 12. Course Instructor Assignment Module (Modal, Course Preview Strip, Card Grid Search & Multi-Select)
+    const assignForm = document.getElementById('assign-instructors-form');
+    const assignModal = document.getElementById('assign-instructors-modal');
+    const openAssignModalBtn = document.getElementById('open-assign-modal-btn');
+    const closeAssignModalBtn = document.getElementById('close-assign-modal-btn');
+    const assignTableWrapper = document.getElementById('assign-table-wrapper');
+    const assignSearchInput = document.getElementById('assign-realtime-search');
+    const assignTypeTabs = document.querySelectorAll('[data-assign-type-filter]');
+    const assignCountBadge = document.getElementById('assign-count-badge');
+    const assignSearchSpinner = document.getElementById('assign-search-spinner');
+
+    if (assignForm) {
+        const assignFormMethod = document.getElementById('assign-form-method');
+        const assignFormTitle = document.getElementById('assign-form-title');
+        const assignFormSubtitle = document.getElementById('assign-form-subtitle');
+        const assignFormSubmitText = document.getElementById('assign-form-submit-text');
+        const assignFormCancel = document.getElementById('assign-form-cancel');
+
+        const courseDropdown = document.getElementById('assign-course-dropdown');
+        const courseTrigger = document.getElementById('assign-course-trigger');
+        const courseMenu = document.getElementById('assign-course-menu');
+        const courseLabel = document.getElementById('assign-course-label');
+        const courseIdInput = document.getElementById('assign_course_id');
+        const courseMenuSearch = document.getElementById('assign-course-dropdown-search');
+        const courseOptions = document.querySelectorAll('[data-assign-course-option]');
+
+        const previewBox = document.getElementById('assign-selected-course-preview');
+        const previewThumb = document.getElementById('assign-preview-thumb');
+        const previewThumbIcon = document.getElementById('assign-preview-thumb-icon');
+        const previewType = document.getElementById('assign-preview-type');
+        const previewMode = document.getElementById('assign-preview-mode');
+        const previewClass = document.getElementById('assign-preview-class');
+        const previewBatch = document.getElementById('assign-preview-batch');
+        const previewTitle = document.getElementById('assign-preview-title');
+
+        const instructorFilter = document.getElementById('assign-instructor-filter');
+        const instructorItems = document.querySelectorAll('[data-assign-instructor-item]');
+        const instructorCheckboxes = document.querySelectorAll('[data-assign-instructor-checkbox]');
+        const selectedCountBadge = document.getElementById('assign-selected-count');
+
+        const openAssignModal = () => {
+            if (!assignModal) return;
+            assignModal.classList.remove('hidden');
+            assignModal.classList.add('flex');
+        };
+
+        const closeAssignModal = () => {
+            if (!assignModal) return;
+            assignModal.classList.add('hidden');
+            assignModal.classList.remove('flex');
+            courseMenu?.classList.add('hidden');
+        };
+
+        const syncSelectedInstructorsUI = () => {
+            let count = 0;
+            instructorCheckboxes.forEach((cb) => {
+                const label = cb.closest('[data-assign-instructor-item]');
+                if (cb.checked) count += 1;
+                if (label) {
+                    label.classList.toggle('border-[#3b2670]/45', cb.checked);
+                    label.classList.toggle('bg-[#f4f0ff]/60', cb.checked);
+                    label.classList.toggle('border-slate-200/80', !cb.checked);
+                    label.classList.toggle('bg-slate-50/60', !cb.checked);
+                }
+            });
+            if (selectedCountBadge) {
+                selectedCountBadge.textContent = `${count} Selected`;
+            }
+        };
+
+        const setCheckedInstructors = (ids = []) => {
+            const idSet = new Set((ids || []).map((id) => String(id)));
+            instructorCheckboxes.forEach((cb) => {
+                cb.checked = idSet.has(String(cb.value));
+            });
+            syncSelectedInstructorsUI();
+        };
+
+        const updateCoursePreviewStrip = (meta = null) => {
+            if (!previewBox) return;
+            if (!meta || !meta.id) {
+                previewBox.classList.add('hidden');
+                previewBox.classList.remove('flex');
+                return;
+            }
+
+            if (previewTitle) previewTitle.textContent = meta.title || '';
+            if (previewType) previewType.textContent = meta.type || 'Course';
+            if (previewMode) previewMode.textContent = meta.mode || 'Online';
+            if (previewClass) previewClass.textContent = meta.className || '—';
+            if (previewBatch) previewBatch.textContent = meta.batchName || '—';
+
+            if (meta.thumb && previewThumb) {
+                previewThumb.src = meta.thumb;
+                previewThumb.classList.remove('hidden');
+                previewThumbIcon?.classList.add('hidden');
+            } else if (previewThumb) {
+                previewThumb.src = '';
+                previewThumb.classList.add('hidden');
+                previewThumbIcon?.classList.remove('hidden');
+            }
+
+            previewBox.classList.remove('hidden');
+            previewBox.classList.add('flex');
+        };
+
+        const selectAssignCourse = (id, title, meta = null) => {
+            if (courseIdInput) courseIdInput.value = id || '';
+            if (courseLabel) {
+                courseLabel.textContent = title || 'Choose Course or Combo...';
+            }
+            courseOptions.forEach((opt) => {
+                const isSelected = String(opt.getAttribute('data-id') || '') === String(id || '');
+                opt.classList.toggle('bg-[#f4f0ff]', isSelected);
+                opt.classList.toggle('text-[#3b2670]', isSelected);
+                opt.querySelector('.assign-course-check')?.classList.toggle('hidden', !isSelected);
+            });
+            updateCoursePreviewStrip(meta);
+        };
+
+        const resetAssignForm = () => {
+            const storeUrl = assignForm.getAttribute('data-store-url') || '';
+            if (storeUrl) assignForm.setAttribute('action', storeUrl);
+            if (assignFormMethod) assignFormMethod.value = 'POST';
+            if (assignFormTitle) assignFormTitle.textContent = 'Assign Instructors';
+            if (assignFormSubtitle) assignFormSubtitle.textContent = 'Select a course or combo and assign multiple teachers';
+            if (assignFormSubmitText) assignFormSubmitText.textContent = 'Save Assignment';
+            if (instructorFilter) {
+                instructorFilter.value = '';
+                instructorItems.forEach((item) => item.classList.remove('hidden'));
+            }
+            selectAssignCourse('', '', null);
+            setCheckedInstructors([]);
+        };
+
+        openAssignModalBtn?.addEventListener('click', () => {
+            resetAssignForm();
+            openAssignModal();
+        });
+
+        closeAssignModalBtn?.addEventListener('click', closeAssignModal);
+        assignFormCancel?.addEventListener('click', closeAssignModal);
+        assignModal?.addEventListener('click', (e) => {
+            if (e.target === assignModal) closeAssignModal();
+        });
+
+        courseTrigger?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            courseMenu?.classList.toggle('hidden');
+            if (!courseMenu?.classList.contains('hidden')) {
+                setTimeout(() => courseMenuSearch?.focus(), 50);
+            }
+        });
+
+        courseMenuSearch?.addEventListener('click', (e) => e.stopPropagation());
+        courseMenuSearch?.addEventListener('input', () => {
+            const q = courseMenuSearch.value.trim().toLowerCase();
+            courseOptions.forEach((opt) => {
+                const text = opt.getAttribute('data-search-text') || '';
+                opt.classList.toggle('hidden', q !== '' && !text.includes(q));
+            });
+        });
+
+        document.addEventListener('click', (e) => {
+            if (courseDropdown && !courseDropdown.contains(e.target)) {
+                courseMenu?.classList.add('hidden');
+            }
+        });
+
+        courseOptions.forEach((opt) => {
+            opt.addEventListener('click', () => {
+                const id = opt.getAttribute('data-id') || '';
+                const title = opt.getAttribute('data-title') || '';
+                let assignedIds = [];
+                try {
+                    assignedIds = JSON.parse(opt.getAttribute('data-assigned-ids') || '[]');
+                } catch (err) {
+                    assignedIds = [];
+                }
+
+                selectAssignCourse(id, title, {
+                    id,
+                    title,
+                    type: opt.getAttribute('data-type') || 'Course',
+                    mode: opt.getAttribute('data-mode') || 'Online',
+                    className: opt.getAttribute('data-class') || '—',
+                    batchName: opt.getAttribute('data-batch') || '—',
+                    thumb: opt.getAttribute('data-thumb') || '',
+                });
+                setCheckedInstructors(assignedIds);
+                courseMenu?.classList.add('hidden');
+            });
+        });
+
+        instructorCheckboxes.forEach((cb) => {
+            cb.addEventListener('change', syncSelectedInstructorsUI);
+        });
+        syncSelectedInstructorsUI();
+
+        instructorFilter?.addEventListener('input', () => {
+            const q = instructorFilter.value.trim().toLowerCase();
+            instructorItems.forEach((item) => {
+                const text = item.getAttribute('data-search-text') || '';
+                item.classList.toggle('hidden', q !== '' && !text.includes(q));
+            });
+        });
+
+        const bindAssignEditButtons = () => {
+            document.querySelectorAll('[data-edit-assignment]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const updateUrl = btn.getAttribute('data-update-url') || '';
+                    const courseId = btn.getAttribute('data-course-id') || '';
+                    const courseTitle = btn.getAttribute('data-course-title') || '';
+                    let instructorIds = [];
+                    try {
+                        instructorIds = JSON.parse(btn.getAttribute('data-instructor-ids') || '[]');
+                    } catch (err) {
+                        instructorIds = [];
+                    }
+
+                    if (updateUrl) assignForm.setAttribute('action', updateUrl);
+                    if (assignFormMethod) assignFormMethod.value = 'PUT';
+                    if (assignFormTitle) assignFormTitle.textContent = 'Update Assignment';
+                    if (assignFormSubtitle) assignFormSubtitle.textContent = 'Modify assigned instructors for this course';
+                    if (assignFormSubmitText) assignFormSubmitText.textContent = 'Update Assignment';
+
+                    selectAssignCourse(courseId, courseTitle, {
+                        id: courseId,
+                        title: courseTitle,
+                        type: btn.getAttribute('data-course-type') || 'Course',
+                        mode: btn.getAttribute('data-course-mode') || 'Online',
+                        className: btn.getAttribute('data-course-class') || '—',
+                        batchName: btn.getAttribute('data-course-batch') || '—',
+                        thumb: btn.getAttribute('data-course-thumb') || '',
+                    });
+                    setCheckedInstructors(instructorIds);
+                    openAssignModal();
+                });
+            });
+        };
+
+        bindAssignEditButtons();
+
+        if (assignSearchInput && assignTableWrapper) {
+            let activeAssignType = new URLSearchParams(window.location.search).get('type') || 'all';
+            let assignSearchTimeout = null;
+            let assignFetchController = null;
+
+            const fetchAssignTable = () => {
+                const query = assignSearchInput.value.trim();
+                const baseUrl = assignSearchInput.getAttribute('data-search-url') || window.location.pathname;
+                const url = new URL(baseUrl, window.location.origin);
+
+                if (query !== '') {
+                    url.searchParams.set('search', query);
+                }
+                if (activeAssignType !== 'all') {
+                    url.searchParams.set('type', activeAssignType);
+                }
+
+                if (assignFetchController) {
+                    assignFetchController.abort();
+                }
+                assignFetchController = new AbortController();
+
+                if (assignSearchSpinner) {
+                    assignSearchSpinner.classList.remove('hidden');
+                    assignSearchSpinner.classList.add('flex');
+                }
+
+                fetch(url.toString(), {
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    signal: assignFetchController.signal,
+                })
+                    .then((res) => (res.ok ? res.text() : null))
+                    .then((html) => {
+                        if (!html) return;
+                        const doc = new DOMParser().parseFromString(html, 'text/html');
+                        const newWrapper = doc.getElementById('assign-table-wrapper');
+                        const newBadge = doc.getElementById('assign-count-badge');
+
+                        if (newWrapper) {
+                            assignTableWrapper.innerHTML = newWrapper.innerHTML;
+                        }
+                        if (newBadge && assignCountBadge) {
+                            assignCountBadge.textContent = newBadge.textContent;
+                        }
+
+                        window.history.replaceState({}, '', url.toString());
+                        bindAssignEditButtons();
+
+                        if (typeof lucide !== 'undefined') {
+                            lucide.createIcons();
+                        }
+                    })
+                    .catch(() => {
+                        // Ignore abort errors
+                    })
+                    .finally(() => {
+                        if (assignSearchSpinner) {
+                            assignSearchSpinner.classList.add('hidden');
+                            assignSearchSpinner.classList.remove('flex');
+                        }
+                    });
+            };
+
+            assignSearchInput.addEventListener('input', () => {
+                const lowerQuery = assignSearchInput.value.trim().toLowerCase();
+                assignTableWrapper.querySelectorAll('[data-assign-row]').forEach((row) => {
+                    const rowType = row.getAttribute('data-assign-type') || '';
+                    const rowText = row.getAttribute('data-search-text') || '';
+                    const matchesType = activeAssignType === 'all' || rowType === activeAssignType;
+                    const matchesSearch = lowerQuery === '' || rowText.includes(lowerQuery);
+                    row.classList.toggle('hidden', !(matchesType && matchesSearch));
+                });
+
+                if (assignSearchTimeout) clearTimeout(assignSearchTimeout);
+                assignSearchTimeout = setTimeout(fetchAssignTable, 220);
+            });
+
+            assignTypeTabs.forEach((tab) => {
+                tab.addEventListener('click', () => {
+                    activeAssignType = tab.getAttribute('data-assign-type-filter') || 'all';
+                    assignTypeTabs.forEach((btn) => {
+                        const isActive = btn === tab;
+                        btn.classList.toggle('bg-[#3b2670]', isActive);
+                        btn.classList.toggle('text-white', isActive);
+                        btn.classList.toggle('shadow-sm', isActive);
+                        btn.classList.toggle('text-slate-600', !isActive);
+                    });
+                    fetchAssignTable();
+                });
+            });
+        }
+    }
+
+    // 13. Students Module: Real-Time Search, Status Tabs, Modals & Form Helpers
+    const studentSearchInput = document.getElementById('student-realtime-search');
+    const studentTableWrapper = document.getElementById('student-table-wrapper');
+    const studentCountBadge = document.getElementById('student-count-badge');
+    const studentSearchSpinner = document.getElementById('student-search-spinner');
+    const studentStatusTabs = document.querySelectorAll('[data-student-status-filter]');
+
+    let activeStudentStatus = 'all';
+    studentStatusTabs.forEach((tab) => {
+        if (tab.classList.contains('bg-[#3b2670]')) {
+            activeStudentStatus = tab.getAttribute('data-student-status-filter') || 'all';
+        }
+    });
+
+    if (studentSearchInput && studentTableWrapper) {
+        let studentSearchTimer = null;
+
+        const filterStudentRowsLocally = () => {
+            const term = studentSearchInput.value.trim().toLowerCase();
+            studentTableWrapper.querySelectorAll('[data-student-row]').forEach((row) => {
+                const rowStatus = row.getAttribute('data-student-status') || '';
+                const haystack = row.getAttribute('data-search-text') || '';
+                const matchesStatus = activeStudentStatus === 'all' || rowStatus === activeStudentStatus;
+                const matchesTerm = term === '' || haystack.includes(term);
+                row.classList.toggle('hidden', !(matchesStatus && matchesTerm));
+            });
+        };
+
+        const fetchStudentsTable = async () => {
+            const baseUrl = studentSearchInput.getAttribute('data-search-url');
+            if (!baseUrl) return;
+
+            const url = new URL(baseUrl, window.location.origin);
+            const term = studentSearchInput.value.trim();
+
+            if (term !== '') {
+                url.searchParams.set('search', term);
+            } else {
+                url.searchParams.delete('search');
+            }
+
+            if (activeStudentStatus && activeStudentStatus !== 'all') {
+                url.searchParams.set('status', activeStudentStatus);
+            } else {
+                url.searchParams.delete('status');
+            }
+
+            if (studentSearchSpinner) {
+                studentSearchSpinner.classList.remove('hidden');
+            }
+
+            try {
+                const response = await fetch(url.toString(), {
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                });
+                if (!response.ok) return;
+
+                const html = await response.text();
+                const doc = new DOMParser().parseFromString(html, 'text/html');
+                const nextWrapper = doc.getElementById('student-table-wrapper');
+                const nextBadge = doc.getElementById('student-count-badge');
+
+                if (nextWrapper) {
+                    studentTableWrapper.innerHTML = nextWrapper.innerHTML;
+                }
+                if (nextBadge && studentCountBadge) {
+                    studentCountBadge.textContent = nextBadge.textContent;
+                }
+
+                window.history.replaceState({}, '', url.toString());
+                if (typeof lucide !== 'undefined') {
+                    lucide.createIcons();
+                }
+            } catch (e) {
+                // Keep local filtered view on transient error
+            } finally {
+                if (studentSearchSpinner) {
+                    studentSearchSpinner.classList.add('hidden');
+                }
+            }
+        };
+
+        studentSearchInput.addEventListener('input', () => {
+            filterStudentRowsLocally();
+            clearTimeout(studentSearchTimer);
+            studentSearchTimer = setTimeout(fetchStudentsTable, 260);
+        });
+
+        studentStatusTabs.forEach((tab) => {
+            tab.addEventListener('click', () => {
+                activeStudentStatus = tab.getAttribute('data-student-status-filter') || 'all';
+                studentStatusTabs.forEach((btn) => {
+                    const isActive = btn === tab;
+                    btn.classList.toggle('bg-[#3b2670]', isActive);
+                    btn.classList.toggle('text-white', isActive);
+                    btn.classList.toggle('shadow-sm', isActive);
+                    btn.classList.toggle('text-slate-600', !isActive);
+                });
+                filterStudentRowsLocally();
+                fetchStudentsTable();
+            });
+        });
+    }
+
+    // Student Quick Enroll & Quick Payment Modals (Event Delegation)
+    const enrollModal = document.getElementById('student-enroll-modal');
+    const enrollForm = document.getElementById('student-enroll-form');
+    const enrollStudentName = document.getElementById('enroll-modal-student-name');
+    const enrollTotalFeeBadge = document.getElementById('enroll-modal-total-fee');
+    const enrollDropdownTrigger = document.getElementById('enroll-dropdown-trigger');
+    const enrollDropdownMenu = document.getElementById('enroll-dropdown-menu');
+    const enrollDropdownChevron = document.getElementById('enroll-dropdown-chevron');
+    const enrollDropdownSearch = document.getElementById('enroll-dropdown-search');
+    const enrollSelectedSummary = document.getElementById('enroll-selected-summary');
+    const enrollSelectedChips = document.getElementById('enroll-selected-chips');
+
+    const paymentModal = document.getElementById('student-payment-modal');
+    const paymentForm = document.getElementById('student-payment-form');
+    const paymentStudentName = document.getElementById('payment-modal-student-name');
+    const paymentEnrollmentSelect = document.getElementById('payment-modal-enrollment-select');
+    const paymentAmountInput = document.getElementById('payment-modal-amount-input');
+
+    const setEnrollDropdownOpen = (isOpen) => {
+        if (!enrollDropdownMenu) return;
+        enrollDropdownMenu.classList.toggle('hidden', !isOpen);
+        if (enrollDropdownTrigger) {
+            enrollDropdownTrigger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        }
+        if (enrollDropdownChevron) {
+            enrollDropdownChevron.classList.toggle('rotate-180', isOpen);
+        }
+    };
+
+    const closeStudentModals = () => {
+        [enrollModal, paymentModal].forEach((modal) => {
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        });
+    };
+
+    const updateEnrollModalTotalFee = () => {
+        if (!enrollModal || !enrollTotalFeeBadge) return;
+        let total = 0;
+        const selectedItems = [];
+
+        enrollModal.querySelectorAll('[data-enroll-course-checkbox]').forEach((cb) => {
+            if (!cb.disabled && cb.checked) {
+                total += parseInt(cb.getAttribute('data-price') || '0', 10) || 0;
+                selectedItems.push(cb.getAttribute('data-course-title') || 'Course');
+            }
+        });
+
+        enrollTotalFeeBadge.textContent = `Selected Fee: ৳${total.toLocaleString()}`;
+
+        if (enrollSelectedSummary) {
+            if (selectedItems.length > 0) {
+                enrollSelectedSummary.textContent = `${selectedItems.length} Course(s) / Combo(s) selected`;
+                enrollSelectedSummary.classList.remove('text-slate-600');
+                enrollSelectedSummary.classList.add('text-[#3b2670]');
+            } else {
+                enrollSelectedSummary.textContent = 'Choose active courses or combos...';
+                enrollSelectedSummary.classList.add('text-slate-600');
+                enrollSelectedSummary.classList.remove('text-[#3b2670]');
+            }
+        }
+
+        if (enrollSelectedChips) {
+            enrollSelectedChips.innerHTML = '';
+            if (selectedItems.length > 0) {
+                enrollSelectedChips.classList.remove('hidden');
+                enrollSelectedChips.classList.add('flex');
+                selectedItems.forEach((title) => {
+                    const chip = document.createElement('span');
+                    chip.className = 'inline-flex items-center rounded-lg bg-[#f4f0ff] px-2.5 py-1 text-[11px] font-bold text-[#3b2670] ring-1 ring-[#3b2670]/15';
+                    chip.textContent = title;
+                    enrollSelectedChips.appendChild(chip);
+                });
+            } else {
+                enrollSelectedChips.classList.add('hidden');
+                enrollSelectedChips.classList.remove('flex');
+            }
+        }
+    };
+
+    if (enrollDropdownTrigger && enrollDropdownMenu) {
+        enrollDropdownTrigger.addEventListener('click', () => {
+            const isCurrentlyOpen = !enrollDropdownMenu.classList.contains('hidden');
+            setEnrollDropdownOpen(!isCurrentlyOpen);
+        });
+    }
+
+    if (enrollDropdownSearch && enrollModal) {
+        enrollDropdownSearch.addEventListener('input', () => {
+            const term = enrollDropdownSearch.value.trim().toLowerCase();
+            enrollModal.querySelectorAll('[data-enroll-course-item]').forEach((item) => {
+                const text = item.getAttribute('data-course-search') || '';
+                item.classList.toggle('hidden', term !== '' && !text.includes(term));
+            });
+        });
+    }
+
+    if (enrollModal) {
+        enrollModal.addEventListener('change', (e) => {
+            if (e.target.matches('[data-enroll-course-checkbox]')) {
+                updateEnrollModalTotalFee();
+            }
+        });
+
+        enrollModal.addEventListener('click', (e) => {
+            if (e.target === enrollModal) {
+                closeStudentModals();
+            }
+        });
+    }
+
+    if (paymentModal) {
+        paymentModal.addEventListener('click', (e) => {
+            if (e.target === paymentModal) {
+                closeStudentModals();
+            }
+        });
+    }
+
+    if (paymentEnrollmentSelect && paymentAmountInput) {
+        paymentEnrollmentSelect.addEventListener('change', () => {
+            const selectedOpt = paymentEnrollmentSelect.options[paymentEnrollmentSelect.selectedIndex];
+            const due = parseInt(selectedOpt?.getAttribute('data-due') || '0', 10) || 0;
+            if (due > 0) {
+                paymentAmountInput.value = String(due);
+            }
+        });
+    }
+
+    document.addEventListener('click', (e) => {
+        const closeTrigger = e.target.closest('[data-close-student-modals]');
+        if (closeTrigger) {
+            closeStudentModals();
+            return;
+        }
+
+        const enrollBtn = e.target.closest('[data-open-quick-enroll]');
+        if (enrollBtn && enrollModal && enrollForm) {
+            const enrollUrl = enrollBtn.getAttribute('data-enroll-url') || '#';
+            const studentName = enrollBtn.getAttribute('data-student-name') || 'Student';
+            let enrolledIds = [];
+            try {
+                enrolledIds = JSON.parse(enrollBtn.getAttribute('data-enrolled-ids') || '[]').map((id) => Number(id));
+            } catch (err) {
+                enrolledIds = [];
+            }
+
+            enrollForm.reset();
+            enrollForm.setAttribute('action', enrollUrl);
+            if (enrollStudentName) {
+                enrollStudentName.textContent = studentName;
+            }
+            if (enrollDropdownSearch) {
+                enrollDropdownSearch.value = '';
+            }
+            setEnrollDropdownOpen(true);
+
+            enrollModal.querySelectorAll('[data-enroll-course-item]').forEach((item) => {
+                const courseId = Number(item.getAttribute('data-course-id') || '0');
+                const cb = item.querySelector('[data-enroll-course-checkbox]');
+                const badge = item.querySelector('[data-already-enrolled-badge]');
+                const isAlreadyEnrolled = enrolledIds.includes(courseId);
+
+                item.classList.remove('hidden');
+                if (cb) {
+                    cb.checked = isAlreadyEnrolled;
+                    cb.disabled = isAlreadyEnrolled;
+                }
+                if (badge) {
+                    badge.classList.toggle('hidden', !isAlreadyEnrolled);
+                }
+                item.classList.toggle('opacity-60', isAlreadyEnrolled);
+            });
+
+            updateEnrollModalTotalFee();
+            enrollModal.classList.remove('hidden');
+            enrollModal.classList.add('flex');
+            if (typeof lucide !== 'undefined') {
+                lucide.createIcons();
+            }
+            return;
+        }
+
+        const payBtn = e.target.closest('[data-open-quick-payment], [data-pay-enrollment]');
+        if (payBtn && paymentModal && paymentForm) {
+            const paymentUrl = payBtn.getAttribute('data-payment-url') || '#';
+            const studentName = payBtn.getAttribute('data-student-name') || 'Student';
+            const preselectedId = payBtn.getAttribute('data-selected-enrollment') || '';
+            const suggestedAmount = payBtn.getAttribute('data-suggested-amount') || '';
+            let enrollments = [];
+            try {
+                enrollments = JSON.parse(payBtn.getAttribute('data-enrollments') || '[]');
+            } catch (err) {
+                enrollments = [];
+            }
+
+            paymentForm.reset();
+            paymentForm.setAttribute('action', paymentUrl);
+            if (paymentStudentName) {
+                paymentStudentName.textContent = studentName;
+            }
+
+            if (paymentEnrollmentSelect) {
+                paymentEnrollmentSelect.innerHTML = '<option value="">General Tuition / Account Payment</option>';
+                enrollments.forEach((enr) => {
+                    const option = document.createElement('option');
+                    option.value = String(enr.id);
+                    const due = Number(enr.due || 0);
+                    option.setAttribute('data-due', String(due));
+                    option.textContent = due > 0
+                        ? `${enr.title} (Due: ৳${due.toLocaleString()})`
+                        : `${enr.title} (Settled)`;
+                    if (preselectedId && String(enr.id) === String(preselectedId)) {
+                        option.selected = true;
+                    }
+                    paymentEnrollmentSelect.appendChild(option);
+                });
+            }
+
+            if (paymentAmountInput) {
+                if (suggestedAmount) {
+                    paymentAmountInput.value = suggestedAmount;
+                } else if (enrollments.length > 0) {
+                    const firstDue = enrollments.find((item) => Number(item.due || 0) > 0);
+                    if (firstDue && paymentEnrollmentSelect) {
+                        paymentEnrollmentSelect.value = String(firstDue.id);
+                        paymentAmountInput.value = String(firstDue.due);
+                    }
+                }
+            }
+
+            paymentModal.classList.remove('hidden');
+            paymentModal.classList.add('flex');
+            if (typeof lucide !== 'undefined') {
+                lucide.createIcons();
+            }
+        }
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            closeStudentModals();
+        }
+    });
+
+    // Student Create Form: Direct Course Selection Fee Counter & Filter
+    const studentFormEnrollFee = document.getElementById('student-form-enroll-fee');
+    const studentFormCourseSearch = document.getElementById('student-form-course-search');
+    const studentFormCourseCheckboxes = document.querySelectorAll('[data-student-form-course-checkbox]');
+    const studentFormCourseItems = document.querySelectorAll('[data-student-form-course-item]');
+
+    if (studentFormCourseCheckboxes.length > 0 && studentFormEnrollFee) {
+        const updateFormEnrollFee = () => {
+            let total = 0;
+            studentFormCourseCheckboxes.forEach((cb) => {
+                if (cb.checked) {
+                    total += parseInt(cb.getAttribute('data-price') || '0', 10) || 0;
+                }
+            });
+            studentFormEnrollFee.textContent = `Selected Fee: ৳${total.toLocaleString()}`;
+        };
+
+        studentFormCourseCheckboxes.forEach((cb) => {
+            cb.addEventListener('change', updateFormEnrollFee);
+        });
+        updateFormEnrollFee();
+    }
+
+    if (studentFormCourseSearch && studentFormCourseItems.length > 0) {
+        studentFormCourseSearch.addEventListener('input', () => {
+            const term = studentFormCourseSearch.value.trim().toLowerCase();
+            studentFormCourseItems.forEach((item) => {
+                const text = item.getAttribute('data-course-search') || '';
+                item.classList.toggle('hidden', term !== '' && !text.includes(term));
+            });
+        });
+    }
 });
