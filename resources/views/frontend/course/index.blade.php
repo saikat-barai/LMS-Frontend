@@ -8,10 +8,20 @@
         <div class="pointer-events-none absolute -right-24 top-1/3 h-80 w-80 rounded-full bg-primary/10 blur-[100px]"></div>
 
         <div class="container-lms relative z-10">
+            @php
+                $activeMode = $mode ?? 'all';
+            @endphp
+
             <!-- Page Title Header -->
             <div class="text-center">
                 <h1 class="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl lg:text-4xl">
-                    All <span class="bg-[linear-gradient(90deg,#3b2670_0%,#8b5cf6_100%)] bg-clip-text text-transparent">Courses</span>
+                    @if ($activeMode === 'online')
+                        Online <span class="bg-[linear-gradient(90deg,#3b2670_0%,#8b5cf6_100%)] bg-clip-text text-transparent">Courses</span>
+                    @elseif ($activeMode === 'offline')
+                        Offline <span class="bg-[linear-gradient(90deg,#3b2670_0%,#8b5cf6_100%)] bg-clip-text text-transparent">Courses</span>
+                    @else
+                        All <span class="bg-[linear-gradient(90deg,#3b2670_0%,#8b5cf6_100%)] bg-clip-text text-transparent">Courses</span>
+                    @endif
                 </h1>
             </div>
 

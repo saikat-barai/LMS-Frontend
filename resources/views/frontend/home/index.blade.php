@@ -6,68 +6,90 @@
     <div class="hero-glow-left"></div>
     <div class="hero-glow-right"></div>
 
+    @php
+        $heroSlides = ($sliders ?? collect())->isNotEmpty()
+            ? $sliders->map(fn ($slider): array => [
+                'title' => $slider->title,
+                'image_url' => $slider->imageUrl(),
+                'url' => $slider->url,
+            ])->values()
+            : collect([
+                [
+                    'title' => 'Science Division Final Revision Batch SSC 27',
+                    'image_url' => asset('assets/frontend/images/hero_banner_1.jpg'),
+                    'url' => null,
+                ],
+                [
+                    'title' => 'HSC 28 Physics & Math Full Course',
+                    'image_url' => asset('assets/frontend/images/hero_banner_2.jpg'),
+                    'url' => null,
+                ],
+                [
+                    'title' => 'Commerce & Humanities Revision Batch SSC 27',
+                    'image_url' => asset('assets/frontend/images/hero_banner_3.jpg'),
+                    'url' => null,
+                ],
+            ]);
+
+        $hasMultipleSlides = $heroSlides->count() > 1;
+        $renderSlides = collect($heroSlides);
+        if ($hasMultipleSlides) {
+            while ($renderSlides->count() < 6) {
+                $renderSlides = $renderSlides->concat($heroSlides);
+            }
+        }
+        $defaultActiveDot = $hasMultipleSlides ? 1 : 0;
+    @endphp
+
     <!-- Coverflow Hero Carousel -->
     <div class="hero-slider-wrapper">
         <div class="swiper hero-swiper hero-swiper-container">
             <div class="swiper-wrapper">
-
-                <!-- Slide 1 -->
-                <div class="swiper-slide hero-slide">
-                    <div class="hero-slide-card">
-                        <img src="{{ asset('assets/frontend/images/hero_banner_1.jpg') }}" alt="Science Division Final Revision Batch SSC 27" class="hero-slide-img">
+                @foreach ($renderSlides as $index => $slide)
+                    @php
+                        $isClone = $index >= $heroSlides->count();
+                    @endphp
+                    <div class="swiper-slide hero-slide" @if ($isClone) aria-hidden="true" @endif>
+                        @if (! empty($slide['url']))
+                            <a href="{{ $slide['url'] }}" @if ($isClone) tabindex="-1" @else aria-label="{{ $slide['title'] }}" @endif class="hero-slide-card block">
+                                <img src="{{ $slide['image_url'] }}" alt="{{ $isClone ? '' : $slide['title'] }}" class="hero-slide-img">
+                            </a>
+                        @else
+                            <div class="hero-slide-card">
+                                <img src="{{ $slide['image_url'] }}" alt="{{ $isClone ? '' : $slide['title'] }}" class="hero-slide-img">
+                            </div>
+                        @endif
                     </div>
-                </div>
-
-                <!-- Slide 2 -->
-                <div class="swiper-slide hero-slide">
-                    <div class="hero-slide-card">
-                        <img src="{{ asset('assets/frontend/images/hero_banner_2.jpg') }}" alt="HSC 28 Physics & Math Full Course" class="hero-slide-img">
-                    </div>
-                </div>
-
-                <!-- Slide 3 -->
-                <div class="swiper-slide hero-slide">
-                    <div class="hero-slide-card">
-                        <img src="{{ asset('assets/frontend/images/hero_banner_3.jpg') }}" alt="Commerce & Humanities Revision Batch SSC 27" class="hero-slide-img">
-                    </div>
-                </div>
-
-                <!-- Clones so side peeks always exist -->
-                <div class="swiper-slide hero-slide" aria-hidden="true">
-                    <div class="hero-slide-card">
-                        <img src="{{ asset('assets/frontend/images/hero_banner_1.jpg') }}" alt="" class="hero-slide-img">
-                    </div>
-                </div>
-                <div class="swiper-slide hero-slide" aria-hidden="true">
-                    <div class="hero-slide-card">
-                        <img src="{{ asset('assets/frontend/images/hero_banner_2.jpg') }}" alt="" class="hero-slide-img">
-                    </div>
-                </div>
-                <div class="swiper-slide hero-slide" aria-hidden="true">
-                    <div class="hero-slide-card">
-                        <img src="{{ asset('assets/frontend/images/hero_banner_3.jpg') }}" alt="" class="hero-slide-img">
-                    </div>
-                </div>
-
+                @endforeach
             </div>
 
-            <!-- Nav arrows on center-card edges -->
-            <button id="hero-swiper-prev" aria-label="Previous Slide" class="hero-nav-btn hero-nav-prev">
-                <i data-lucide="arrow-left" class="h-4 w-4 md:hidden"></i>
-                <i data-lucide="chevron-left" class="hidden h-5 w-5 md:block sm:h-6 sm:w-6"></i>
-            </button>
-            <button id="hero-swiper-next" aria-label="Next Slide" class="hero-nav-btn hero-nav-next">
-                <i data-lucide="arrow-right" class="h-4 w-4 md:hidden"></i>
-                <i data-lucide="chevron-right" class="hidden h-5 w-5 md:block sm:h-6 sm:w-6"></i>
-            </button>
+            @if ($hasMultipleSlides)
+                <!-- Nav arrows on center-card edges -->
+                <button id="hero-swiper-prev" aria-label="Previous Slide" class="hero-nav-btn hero-nav-prev">
+                    <i data-lucide="arrow-left" class="h-4 w-4 md:hidden"></i>
+                    <i data-lucide="chevron-left" class="hidden h-5 w-5 md:block sm:h-6 sm:w-6"></i>
+                </button>
+                <button id="hero-swiper-next" aria-label="Next Slide" class="hero-nav-btn hero-nav-next">
+                    <i data-lucide="arrow-right" class="h-4 w-4 md:hidden"></i>
+                    <i data-lucide="chevron-right" class="hidden h-5 w-5 md:block sm:h-6 sm:w-6"></i>
+                </button>
+            @endif
         </div>
 
-        <!-- Pagination below carousel (pill + dots) -->
-        <div class="swiper-pagination hero-swiper-pagination" role="tablist" aria-label="Hero slides">
-            <button type="button" class="swiper-pagination-bullet" data-hero-dot="0" aria-label="Go to slide 1"></button>
-            <button type="button" class="swiper-pagination-bullet swiper-pagination-bullet-active" data-hero-dot="1" aria-label="Go to slide 2" aria-current="true"></button>
-            <button type="button" class="swiper-pagination-bullet" data-hero-dot="2" aria-label="Go to slide 3"></button>
-        </div>
+        @if ($hasMultipleSlides)
+            <!-- Pagination below carousel (pill + dots) -->
+            <div class="swiper-pagination hero-swiper-pagination" role="tablist" aria-label="Hero slides">
+                @foreach ($heroSlides as $dotIndex => $slide)
+                    <button
+                        type="button"
+                        class="swiper-pagination-bullet {{ $dotIndex === $defaultActiveDot ? 'swiper-pagination-bullet-active' : '' }}"
+                        data-hero-dot="{{ $dotIndex }}"
+                        aria-label="Go to slide {{ $dotIndex + 1 }}"
+                        @if ($dotIndex === $defaultActiveDot) aria-current="true" @endif
+                    ></button>
+                @endforeach
+            </div>
+        @endif
     </div>
 
     <!-- Courses + live stats -->
@@ -90,7 +112,7 @@
                 </p>
 
                 <div class="mt-3.5 flex flex-1 flex-col gap-2.5 sm:mt-4">
-                    <a href="{{ route('courses') }}" class="group flex flex-1 items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.06] px-3.5 py-3 transition-all duration-200 hover:border-purple-400/35 hover:bg-white/[0.11]">
+                    <a href="{{ route('courses', ['mode' => 'online']) }}" class="group flex flex-1 items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.06] px-3.5 py-3 transition-all duration-200 hover:border-purple-400/35 hover:bg-white/[0.11]">
                         <div class="flex min-w-0 items-center gap-3">
                             <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#7c3aed] to-[#5b21b6] text-white shadow-sm ring-1 ring-white/15 sm:h-11 sm:w-11">
                                 <i class="ph-fill ph-monitor-play text-lg leading-none sm:text-xl"></i>
@@ -103,7 +125,7 @@
                         <i data-lucide="chevron-right" class="h-4 w-4 shrink-0 text-purple-300/70 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-white"></i>
                     </a>
 
-                    <a href="{{ route('courses') }}" class="group flex flex-1 items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.06] px-3.5 py-3 transition-all duration-200 hover:border-purple-400/35 hover:bg-white/[0.11]">
+                    <a href="{{ route('courses', ['mode' => 'offline']) }}" class="group flex flex-1 items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.06] px-3.5 py-3 transition-all duration-200 hover:border-purple-400/35 hover:bg-white/[0.11]">
                         <div class="flex min-w-0 items-center gap-3">
                             <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#7c3aed] to-[#5b21b6] text-white shadow-sm ring-1 ring-white/15 sm:h-11 sm:w-11">
                                 <i class="ph-fill ph-buildings text-lg leading-none sm:text-xl"></i>
@@ -380,128 +402,100 @@
         </div>
 
         <div class="mt-8 grid gap-6 sm:grid-cols-2 md:mt-9 lg:grid-cols-3">
-            <!-- Course 1 -->
-            <article class="group flex flex-col overflow-hidden rounded-2xl border border-[#3b2670]/12 bg-white shadow-[0_8px_26px_-10px_rgba(26,19,64,0.1)] transition-all duration-300 ease-out hover:-translate-y-1.5 hover:border-[#3b2670]/35 hover:shadow-[0_22px_44px_-14px_rgba(59,38,112,0.22)]">
-                <!-- Course Thumbnail -->
-                <div class="relative aspect-[16/9] w-full overflow-hidden bg-slate-100">
-                    <img src="{{ asset('assets/frontend/images/featured-ssc.jpg') }}" alt="SSC-27 Full Prep 2.0" class="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105">
-                </div>
+            @forelse ($topCourses ?? collect() as $course)
+                @php
+                    $leadInstructor = $course->instructors->first();
+                    $regular = (int) $course->regular_price;
+                    $effective = $course->effectivePrice();
+                    $savings = $course->savingsAmount();
+                @endphp
 
-                <!-- Card Body -->
-                <div class="flex flex-1 flex-col p-5 sm:p-6">
-                    <!-- Course Title -->
-                    <h3 class="line-clamp-2 font-display text-base font-semibold leading-snug tracking-tight text-slate-900 transition-colors group-hover:text-[#3b2670] sm:text-lg">
-                        SSC-27 Full Academic &amp; Final Revision Batch 2.0
-                    </h3>
-
-                    <!-- Instructor Info -->
-                    <div class="mt-3.5 flex items-center gap-2.5">
-                        <img src="{{ asset('assets/frontend/images/instructor-niaz.jpg') }}" alt="Niaz Morshed Faysal" class="h-8 w-8 shrink-0 rounded-full object-cover ring-1 ring-slate-200">
-                        <div class="min-w-0">
-                            <div class="truncate text-sm font-medium text-slate-800">Niaz Morshed Faysal</div>
-                            <div class="truncate text-xs text-slate-500">Lead SSC Mentor &amp; Panel</div>
-                        </div>
-                    </div>
-
-                    <!-- Price & Enroll Link -->
-                    <div class="mt-auto pt-4">
-                        <div class="mb-3.5 h-px w-full bg-slate-100"></div>
-                        <div class="flex items-center justify-between gap-3">
-                            <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                                <span class="font-display text-lg font-bold text-slate-900 sm:text-xl">৳3,499</span>
-                                <span class="text-xs text-slate-400 line-through">৳4,999</span>
-                                <span class="text-xs font-medium text-emerald-600">Save ৳1,500</span>
+                <article class="group flex flex-col overflow-hidden rounded-2xl border border-[#3b2670]/12 bg-white shadow-[0_8px_26px_-10px_rgba(26,19,64,0.1)] transition-all duration-300 ease-out hover:-translate-y-1.5 hover:border-[#3b2670]/35 hover:shadow-[0_22px_44px_-14px_rgba(59,38,112,0.22)]">
+                    <!-- Course Thumbnail -->
+                    <a href="{{ route('courses.show', $course->slug) }}" class="relative block aspect-[16/9] w-full overflow-hidden bg-slate-100">
+                        @if ($course->thumbnailUrl())
+                            <img src="{{ $course->thumbnailUrl() }}" alt="{{ $course->title }}" class="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105">
+                        @else
+                            <div class="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-[#231447] via-[#3b2670] to-[#5b21b6] text-white/90">
+                                <i data-lucide="{{ $course->isCombo() ? 'layers' : 'book-open' }}" class="h-9 w-9"></i>
+                                <span class="mt-2 text-xs font-semibold text-purple-200">{{ $course->academicClass?->name ?? 'Zihad Academy' }}</span>
                             </div>
-                            <a href="#courses" class="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-[#3b2670] transition-all group-hover:gap-1.5 group-hover:text-[#2a1c58]">
-                                <span>Enroll</span>
-                                <i data-lucide="arrow-right" class="h-4 w-4"></i>
+                        @endif
+                    </a>
+
+                    <!-- Card Body -->
+                    <div class="flex flex-1 flex-col p-5 sm:p-6">
+                        <!-- Course Title -->
+                        <h3 class="line-clamp-2 font-display text-base font-semibold leading-snug tracking-tight text-slate-900 transition-colors group-hover:text-[#3b2670] sm:text-lg">
+                            <a href="{{ route('courses.show', $course->slug) }}">
+                                {{ $course->title }}
                             </a>
-                        </div>
-                    </div>
-                </div>
-            </article>
+                        </h3>
 
-            <!-- Course 2 -->
-            <article class="group flex flex-col overflow-hidden rounded-2xl border border-[#3b2670]/12 bg-white shadow-[0_8px_26px_-10px_rgba(26,19,64,0.1)] transition-all duration-300 ease-out hover:-translate-y-1.5 hover:border-[#3b2670]/35 hover:shadow-[0_22px_44px_-14px_rgba(59,38,112,0.22)]">
-                <!-- Course Thumbnail -->
-                <div class="relative aspect-[16/9] w-full overflow-hidden bg-slate-100">
-                    <img src="{{ asset('assets/frontend/images/featured-hsc-physics.jpg') }}" alt="HSC Physics Master Class" class="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105">
-                </div>
+                        <!-- Instructor Info -->
+                        <div class="mt-3.5 flex items-center gap-2.5">
+                            @if ($leadInstructor && $leadInstructor->profileImageUrl())
+                                <img src="{{ $leadInstructor->profileImageUrl() }}" alt="{{ $leadInstructor->name }}" class="h-8 w-8 shrink-0 rounded-full object-cover ring-1 ring-slate-200">
+                            @elseif ($leadInstructor)
+                                @php
+                                    $instructorInitials = collect(explode(' ', trim($leadInstructor->name)))
+                                        ->filter()
+                                        ->map(fn (string $part): string => mb_strtoupper(mb_substr($part, 0, 1)))
+                                        ->take(2)
+                                        ->implode('');
+                                @endphp
+                                <div class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#f4f0ff] text-xs font-bold text-[#3b2670] ring-1 ring-[#3b2670]/15">
+                                    {{ $instructorInitials ?: 'ZA' }}
+                                </div>
+                            @else
+                                <div class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#f4f0ff] text-[#3b2670] ring-1 ring-[#3b2670]/15">
+                                    <i data-lucide="graduation-cap" class="h-4 w-4"></i>
+                                </div>
+                            @endif
 
-                <!-- Card Body -->
-                <div class="flex flex-1 flex-col p-5 sm:p-6">
-                    <!-- Course Title -->
-                    <h3 class="line-clamp-2 font-display text-base font-semibold leading-snug tracking-tight text-slate-900 transition-colors group-hover:text-[#3b2670] sm:text-lg">
-                        HSC Physics 1st &amp; 2nd Paper Complete Master Class
-                    </h3>
-
-                    <!-- Instructor Info -->
-                    <div class="mt-3.5 flex items-center gap-2.5">
-                        <img src="{{ asset('assets/frontend/images/instructor-rafiul.jpg') }}" alt="Dr. Rafiul Alam" class="h-8 w-8 shrink-0 rounded-full object-cover ring-1 ring-slate-200">
-                        <div class="min-w-0">
-                            <div class="truncate text-sm font-medium text-slate-800">Dr. Rafiul Alam</div>
-                            <div class="truncate text-xs text-slate-500">Senior Physics Instructor</div>
-                        </div>
-                    </div>
-
-                    <!-- Price & Enroll Link -->
-                    <div class="mt-auto pt-4">
-                        <div class="mb-3.5 h-px w-full bg-slate-100"></div>
-                        <div class="flex items-center justify-between gap-3">
-                            <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                                <span class="font-display text-lg font-bold text-slate-900 sm:text-xl">৳2,799</span>
-                                <span class="text-xs text-slate-400 line-through">৳3,499</span>
-                                <span class="text-xs font-medium text-emerald-600">Save ৳700</span>
+                            <div class="min-w-0">
+                                @if ($leadInstructor)
+                                    <div class="truncate text-sm font-medium text-slate-800">{{ $leadInstructor->name }}</div>
+                                    <div class="truncate text-xs text-slate-500">{{ $leadInstructor->designation ?: 'Course Instructor' }}</div>
+                                @else
+                                    <div class="truncate text-sm font-medium text-slate-800">Zihad Academy</div>
+                                    <div class="truncate text-xs text-slate-500">
+                                        {{ collect([$course->academicClass?->name, $course->batch?->name])->filter()->implode(' • ') ?: 'Expert Mentor Panel' }}
+                                    </div>
+                                @endif
                             </div>
-                            <a href="#courses" class="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-[#3b2670] transition-all group-hover:gap-1.5 group-hover:text-[#2a1c58]">
-                                <span>Enroll</span>
-                                <i data-lucide="arrow-right" class="h-4 w-4"></i>
-                            </a>
                         </div>
-                    </div>
-                </div>
-            </article>
 
-            <!-- Course 3 -->
-            <article class="group flex flex-col overflow-hidden rounded-2xl border border-[#3b2670]/12 bg-white shadow-[0_8px_26px_-10px_rgba(26,19,64,0.1)] transition-all duration-300 ease-out hover:-translate-y-1.5 hover:border-[#3b2670]/35 hover:shadow-[0_22px_44px_-14px_rgba(59,38,112,0.22)]">
-                <!-- Course Thumbnail -->
-                <div class="relative aspect-[16/9] w-full overflow-hidden bg-slate-100">
-                    <img src="{{ asset('assets/frontend/images/featured-admission.jpg') }}" alt="University Admission Combo" class="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105">
-                </div>
-
-                <!-- Card Body -->
-                <div class="flex flex-1 flex-col p-5 sm:p-6">
-                    <!-- Course Title -->
-                    <h3 class="line-clamp-2 font-display text-base font-semibold leading-snug tracking-tight text-slate-900 transition-colors group-hover:text-[#3b2670] sm:text-lg">
-                        University &amp; Engineering Admission All-in-One Combo
-                    </h3>
-
-                    <!-- Instructor Info -->
-                    <div class="mt-3.5 flex items-center gap-2.5">
-                        <img src="{{ asset('assets/frontend/images/instructor-team.jpg') }}" alt="Team EduSphere" class="h-8 w-8 shrink-0 rounded-full object-cover ring-1 ring-slate-200">
-                        <div class="min-w-0">
-                            <div class="truncate text-sm font-medium text-slate-800">Team EduSphere</div>
-                            <div class="truncate text-xs text-slate-500">BUET, DU &amp; DMC Mentor Panel</div>
-                        </div>
-                    </div>
-
-                    <!-- Price & Enroll Link -->
-                    <div class="mt-auto pt-4">
-                        <div class="mb-3.5 h-px w-full bg-slate-100"></div>
-                        <div class="flex items-center justify-between gap-3">
-                            <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                                <span class="font-display text-lg font-bold text-slate-900 sm:text-xl">৳5,299</span>
-                                <span class="text-xs text-slate-400 line-through">৳6,999</span>
-                                <span class="text-xs font-medium text-emerald-600">Save ৳1,700</span>
+                        <!-- Price & Enroll Link -->
+                        <div class="mt-auto pt-4">
+                            <div class="mb-3.5 h-px w-full bg-slate-100"></div>
+                            <div class="flex items-center justify-between gap-3">
+                                <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                                    <span class="font-display text-lg font-bold text-slate-900 sm:text-xl">
+                                        ৳{{ number_format($effective) }}@if ($course->isMonthly())<span class="text-xs font-semibold text-slate-500">/mo</span>@endif
+                                    </span>
+                                    @if ($savings > 0)
+                                        <span class="text-xs text-slate-400 line-through">৳{{ number_format($regular) }}</span>
+                                        <span class="text-xs font-medium text-emerald-600">Save ৳{{ number_format($savings) }}</span>
+                                    @endif
+                                </div>
+                                <a href="{{ route('courses.show', $course->slug) }}" class="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-[#3b2670] transition-all group-hover:gap-1.5 group-hover:text-[#2a1c58]">
+                                    <span>Enroll</span>
+                                    <i data-lucide="arrow-right" class="h-4 w-4"></i>
+                                </a>
                             </div>
-                            <a href="#courses" class="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-[#3b2670] transition-all group-hover:gap-1.5 group-hover:text-[#2a1c58]">
-                                <span>Enroll</span>
-                                <i data-lucide="arrow-right" class="h-4 w-4"></i>
-                            </a>
                         </div>
                     </div>
+                </article>
+            @empty
+                <div class="col-span-full rounded-2xl border border-[#3b2670]/12 bg-white px-6 py-12 text-center shadow-sm">
+                    <div class="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-[#f4f0ff] text-[#3b2670]">
+                        <i data-lucide="book-open" class="h-6 w-6"></i>
+                    </div>
+                    <h3 class="mt-3 font-display text-base font-bold text-slate-900">Courses Coming Soon</h3>
+                    <p class="mt-1 text-xs text-slate-500">Active courses and combo batches will appear here once published.</p>
                 </div>
-            </article>
+            @endforelse
         </div>
 
         <!-- Mobile view all button -->
@@ -529,265 +523,152 @@
             </a>
         </div>
 
-        <!-- Instructor Swiper Carousel -->
-        <div class="swiper instructor-swiper mt-7 !pb-12 !pt-4 !px-1">
-            <div class="swiper-wrapper">
+        @php
+            $socialStyles = [
+                'youtube' => [
+                    'icon' => 'ph-fill ph-youtube-logo',
+                    'bg' => 'bg-[#ef4444] hover:bg-[#dc2626] shadow-[0_6px_16px_-4px_rgba(239,68,68,0.5)] hover:shadow-[0_10px_20px_-4px_rgba(239,68,68,0.65)]',
+                ],
+                'facebook' => [
+                    'icon' => 'ph-fill ph-facebook-logo',
+                    'bg' => 'bg-[#2563eb] hover:bg-[#1d4ed8] shadow-[0_6px_16px_-4px_rgba(37,99,235,0.5)] hover:shadow-[0_10px_20px_-4px_rgba(37,99,235,0.65)]',
+                ],
+                'linkedin' => [
+                    'icon' => 'ph-fill ph-linkedin-logo',
+                    'bg' => 'bg-[#0a66c2] hover:bg-[#004182] shadow-[0_6px_16px_-4px_rgba(10,102,194,0.5)] hover:shadow-[0_10px_20px_-4px_rgba(10,102,194,0.65)]',
+                ],
+                'instagram' => [
+                    'icon' => 'ph-fill ph-instagram-logo',
+                    'bg' => 'bg-[#e1306c] hover:bg-[#c13584] shadow-[0_6px_16px_-4px_rgba(225,48,108,0.5)] hover:shadow-[0_10px_20px_-4px_rgba(225,48,108,0.65)]',
+                ],
+                'twitter' => [
+                    'icon' => 'ph-fill ph-x-logo',
+                    'bg' => 'bg-[#0f172a] hover:bg-[#1e293b] shadow-[0_6px_16px_-4px_rgba(15,23,42,0.45)] hover:shadow-[0_10px_20px_-4px_rgba(15,23,42,0.6)]',
+                ],
+                'message-circle' => [
+                    'icon' => 'ph-fill ph-whatsapp-logo',
+                    'bg' => 'bg-[#16a34a] hover:bg-[#15803d] shadow-[0_6px_16px_-4px_rgba(22,163,74,0.5)] hover:shadow-[0_10px_20px_-4px_rgba(22,163,74,0.65)]',
+                ],
+                'send' => [
+                    'icon' => 'ph-fill ph-telegram-logo',
+                    'bg' => 'bg-[#0ea5e9] hover:bg-[#0284c7] shadow-[0_6px_16px_-4px_rgba(14,165,233,0.5)] hover:shadow-[0_10px_20px_-4px_rgba(14,165,233,0.65)]',
+                ],
+                'globe' => [
+                    'icon' => 'ph-fill ph-globe',
+                    'bg' => 'bg-[#3b2670] hover:bg-[#2d1b57] shadow-[0_6px_16px_-4px_rgba(59,38,112,0.5)] hover:shadow-[0_10px_20px_-4px_rgba(59,38,112,0.65)]',
+                ],
+            ];
+            $homeInstructors = $instructors ?? collect();
+        @endphp
 
-                <!-- Instructor 1 -->
-                <div class="swiper-slide h-auto">
-                    <article class="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-[#3b2670]/12 bg-white shadow-[0_8px_26px_-10px_rgba(26,19,64,0.1)] transition-all duration-300 ease-out hover:-translate-y-1.5 hover:border-[#3b2670]/35 hover:shadow-[0_22px_44px_-14px_rgba(59,38,112,0.24)]">
-                        <!-- Top Hero-Matched Banner -->
-                        <div class="relative h-28 w-full overflow-hidden bg-gradient-to-r from-[#1a1340] via-[#3b2670] to-[#4c328a] transition-all duration-500 group-hover:brightness-110">
-                            <div class="pointer-events-none absolute inset-0 opacity-30 [background:radial-gradient(circle_at_20%_30%,#a78bfa_0%,transparent_55%),radial-gradient(circle_at_85%_70%,#e879f9_0%,transparent_50%)]"></div>
-                            <div class="pointer-events-none absolute -right-6 -top-6 h-24 w-24 rounded-full border border-white/10"></div>
-                            <div class="pointer-events-none absolute -left-4 -bottom-10 h-28 w-28 rounded-full border border-white/10"></div>
+        @if ($homeInstructors->isNotEmpty())
+            <!-- Instructor Swiper Carousel -->
+            <div class="swiper instructor-swiper mt-7 !pb-12 !pt-4 !px-1">
+                <div class="swiper-wrapper">
+                    @foreach ($homeInstructors as $instructor)
+                        @php
+                            $socialLinks = is_array($instructor->social_links) ? $instructor->social_links : [];
+                        @endphp
+
+                        <div class="swiper-slide h-auto">
+                            <article class="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-[#3b2670]/12 bg-white shadow-[0_8px_26px_-10px_rgba(26,19,64,0.1)] transition-all duration-300 ease-out hover:-translate-y-1.5 hover:border-[#3b2670]/35 hover:shadow-[0_22px_44px_-14px_rgba(59,38,112,0.24)]">
+                                <!-- Top Hero-Matched Banner -->
+                                <div class="relative h-28 w-full overflow-hidden bg-gradient-to-r from-[#1a1340] via-[#3b2670] to-[#4c328a] transition-all duration-500 group-hover:brightness-110">
+                                    <div class="pointer-events-none absolute inset-0 opacity-30 [background:radial-gradient(circle_at_20%_30%,#a78bfa_0%,transparent_55%),radial-gradient(circle_at_85%_70%,#e879f9_0%,transparent_50%)]"></div>
+                                    <div class="pointer-events-none absolute -right-6 -top-6 h-24 w-24 rounded-full border border-white/10"></div>
+                                    <div class="pointer-events-none absolute -left-4 -bottom-10 h-28 w-28 rounded-full border border-white/10"></div>
+                                </div>
+
+                                <!-- Overlapping Larger Avatar -->
+                                <div class="relative mx-auto -mt-14 flex justify-center sm:-mt-16">
+                                    <div class="relative h-28 w-28 rounded-full bg-white p-1 shadow-[0_10px_24px_-6px_rgba(26,19,64,0.32)] ring-4 ring-[#3b2670]/20 transition-all duration-300 group-hover:ring-[#3b2670]/45 group-hover:shadow-[0_14px_28px_-6px_rgba(59,38,112,0.38)] sm:h-32 sm:w-32">
+                                        @if ($instructor->profileImageUrl())
+                                            <img
+                                                src="{{ $instructor->profileImageUrl() }}"
+                                                alt="{{ $instructor->name }}"
+                                                class="h-full w-full rounded-full object-cover"
+                                            >
+                                        @else
+                                            <div class="grid h-full w-full place-items-center rounded-full bg-gradient-to-br from-[#3b2670] to-[#6d28d9] font-display text-2xl font-bold text-white sm:text-3xl">
+                                                {{ strtoupper(substr($instructor->name, 0, 2)) }}
+                                            </div>
+                                        @endif
+                                    </div>
+                                </div>
+
+                                <!-- Card Body -->
+                                <div class="flex flex-1 flex-col items-center px-6 pb-6 pt-4 text-center">
+                                    <h3 class="font-display text-lg font-semibold tracking-tight text-slate-900 transition-colors duration-200 group-hover:text-[#3b2670] sm:text-xl">
+                                        {{ $instructor->name }}
+                                    </h3>
+
+                                    <!-- Subject Pills -->
+                                    @if ($instructor->subjects->isNotEmpty())
+                                        <div class="mt-2.5 flex flex-wrap items-center justify-center gap-1.5">
+                                            @foreach ($instructor->subjects as $subject)
+                                                <span class="inline-flex items-center gap-1.5 rounded-full border border-[#3b2670]/15 bg-[#f4f0ff] px-3.5 py-1 text-xs font-semibold text-[#3b2670]">
+                                                    <i data-lucide="book-open" class="h-3.5 w-3.5"></i>
+                                                    <span>{{ $subject->name }}</span>
+                                                </span>
+                                            @endforeach
+                                        </div>
+                                    @endif
+
+                                    <!-- Short Bio -->
+                                    @if ($instructor->bio)
+                                        <p class="mt-3.5 text-sm text-slate-600 line-clamp-2">
+                                            {{ $instructor->bio }}
+                                        </p>
+                                    @endif
+
+                                    <!-- Designation / Qualification -->
+                                    @if ($instructor->designation)
+                                        <p class="{{ $instructor->bio ? 'mt-1' : 'mt-3.5' }} text-xs text-slate-500">
+                                            {{ $instructor->designation }}
+                                        </p>
+                                    @endif
+
+                                    <!-- Dynamic Social Media Icons -->
+                                    @if (count($socialLinks) > 0)
+                                        <div class="mt-auto flex flex-wrap items-center justify-center gap-3.5 pt-5">
+                                            @foreach ($socialLinks as $social)
+                                                @php
+                                                    $iconKey = strtolower((string) ($social['icon'] ?? 'globe'));
+                                                    $style = $socialStyles[$iconKey] ?? $socialStyles['globe'];
+                                                    $title = $social['title'] ?? ucfirst($iconKey);
+                                                    $url = $social['url'] ?? '#';
+                                                @endphp
+                                                <a
+                                                    href="{{ $url }}"
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    aria-label="{{ $title }}"
+                                                    title="{{ $title }}"
+                                                    class="grid h-10 w-10 place-items-center rounded-full text-white transition-all duration-200 hover:-translate-y-0.5 {{ $style['bg'] }}"
+                                                >
+                                                    <i class="{{ $style['icon'] }} text-lg"></i>
+                                                </a>
+                                            @endforeach
+                                        </div>
+                                    @endif
+                                </div>
+                            </article>
                         </div>
-
-                        <!-- Overlapping Larger Avatar -->
-                        <div class="relative mx-auto -mt-14 flex justify-center sm:-mt-16">
-                            <div class="relative h-28 w-28 rounded-full bg-white p-1 shadow-[0_10px_24px_-6px_rgba(26,19,64,0.32)] ring-4 ring-[#3b2670]/20 transition-all duration-300 group-hover:ring-[#3b2670]/45 group-hover:shadow-[0_14px_28px_-6px_rgba(59,38,112,0.38)] sm:h-32 sm:w-32">
-                                <img src="{{ asset('assets/frontend/images/instructor-niaz.jpg') }}" alt="Niaz Morshed Faysal" class="h-full w-full rounded-full object-cover">
-                            </div>
-                        </div>
-
-                        <!-- Card Body -->
-                        <div class="flex flex-1 flex-col items-center px-6 pb-6 pt-4 text-center">
-                            <h3 class="font-display text-lg font-semibold tracking-tight text-slate-900 transition-colors duration-200 group-hover:text-[#3b2670] sm:text-xl">
-                                Niaz Morshed Faysal
-                            </h3>
-
-                            <!-- Subject Pill -->
-                            <span class="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-[#3b2670]/15 bg-[#f4f0ff] px-3.5 py-1 text-xs font-semibold text-[#3b2670]">
-                                <i data-lucide="book-open" class="h-3.5 w-3.5"></i>
-                                Physics
-                            </span>
-
-                            <!-- Credentials -->
-                            <p class="mt-3.5 text-sm text-slate-600">
-                                Founder &amp; Lead Instructor, Physics Wing
-                            </p>
-                            <p class="mt-1 text-xs text-slate-500">
-                                B.Sc. in CSE, AUST
-                            </p>
-
-                            <!-- Social Media Icons -->
-                            <div class="mt-auto flex items-center justify-center gap-3.5 pt-5">
-                                <a href="#instructors" aria-label="YouTube" class="grid h-10 w-10 place-items-center rounded-full bg-[#ef4444] text-white shadow-[0_6px_16px_-4px_rgba(239,68,68,0.5)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#dc2626] hover:shadow-[0_10px_20px_-4px_rgba(239,68,68,0.65)]">
-                                    <i class="ph-fill ph-youtube-logo text-lg"></i>
-                                </a>
-                                <a href="#instructors" aria-label="Facebook" class="grid h-10 w-10 place-items-center rounded-full bg-[#2563eb] text-white shadow-[0_6px_16px_-4px_rgba(37,99,235,0.5)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#1d4ed8] hover:shadow-[0_10px_20px_-4px_rgba(37,99,235,0.65)]">
-                                    <i class="ph-fill ph-facebook-logo text-lg"></i>
-                                </a>
-                            </div>
-                        </div>
-                    </article>
+                    @endforeach
                 </div>
 
-                <!-- Instructor 2 -->
-                <div class="swiper-slide h-auto">
-                    <article class="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-[#3b2670]/12 bg-white shadow-[0_8px_26px_-10px_rgba(26,19,64,0.1)] transition-all duration-300 ease-out hover:-translate-y-1.5 hover:border-[#3b2670]/35 hover:shadow-[0_22px_44px_-14px_rgba(59,38,112,0.24)]">
-                        <!-- Top Hero-Matched Banner -->
-                        <div class="relative h-28 w-full overflow-hidden bg-gradient-to-r from-[#1a1340] via-[#3b2670] to-[#4c328a] transition-all duration-500 group-hover:brightness-110">
-                            <div class="pointer-events-none absolute inset-0 opacity-30 [background:radial-gradient(circle_at_20%_30%,#a78bfa_0%,transparent_55%),radial-gradient(circle_at_85%_70%,#e879f9_0%,transparent_50%)]"></div>
-                            <div class="pointer-events-none absolute -right-6 -top-6 h-24 w-24 rounded-full border border-white/10"></div>
-                            <div class="pointer-events-none absolute -left-4 -bottom-10 h-28 w-28 rounded-full border border-white/10"></div>
-                        </div>
-
-                        <!-- Overlapping Larger Avatar -->
-                        <div class="relative mx-auto -mt-14 flex justify-center sm:-mt-16">
-                            <div class="relative h-28 w-28 rounded-full bg-white p-1 shadow-[0_10px_24px_-6px_rgba(26,19,64,0.32)] ring-4 ring-[#3b2670]/20 transition-all duration-300 group-hover:ring-[#3b2670]/45 group-hover:shadow-[0_14px_28px_-6px_rgba(59,38,112,0.38)] sm:h-32 sm:w-32">
-                                <img src="{{ asset('assets/frontend/images/instructor-rafiul.jpg') }}" alt="Dr. Rafiul Alam" class="h-full w-full rounded-full object-cover">
-                            </div>
-                        </div>
-
-                        <!-- Card Body -->
-                        <div class="flex flex-1 flex-col items-center px-6 pb-6 pt-4 text-center">
-                            <h3 class="font-display text-lg font-semibold tracking-tight text-slate-900 transition-colors duration-200 group-hover:text-[#3b2670] sm:text-xl">
-                                Dr. Rafiul Alam
-                            </h3>
-
-                            <!-- Subject Pill -->
-                            <span class="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-[#3b2670]/15 bg-[#f4f0ff] px-3.5 py-1 text-xs font-semibold text-[#3b2670]">
-                                <i data-lucide="book-open" class="h-3.5 w-3.5"></i>
-                                Chemistry
-                            </span>
-
-                            <!-- Credentials -->
-                            <p class="mt-3.5 text-sm text-slate-600">
-                                Founder, Alam Chemistry Academy
-                            </p>
-                            <p class="mt-1 text-xs text-slate-500">
-                                Applied Chemistry, University of Dhaka
-                            </p>
-
-                            <!-- Social Media Icons -->
-                            <div class="mt-auto flex items-center justify-center gap-3.5 pt-5">
-                                <a href="#instructors" aria-label="YouTube" class="grid h-10 w-10 place-items-center rounded-full bg-[#ef4444] text-white shadow-[0_6px_16px_-4px_rgba(239,68,68,0.5)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#dc2626] hover:shadow-[0_10px_20px_-4px_rgba(239,68,68,0.65)]">
-                                    <i class="ph-fill ph-youtube-logo text-lg"></i>
-                                </a>
-                                <a href="#instructors" aria-label="Facebook" class="grid h-10 w-10 place-items-center rounded-full bg-[#2563eb] text-white shadow-[0_6px_16px_-4px_rgba(37,99,235,0.5)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#1d4ed8] hover:shadow-[0_10px_20px_-4px_rgba(37,99,235,0.65)]">
-                                    <i class="ph-fill ph-facebook-logo text-lg"></i>
-                                </a>
-                            </div>
-                        </div>
-                    </article>
-                </div>
-
-                <!-- Instructor 3 -->
-                <div class="swiper-slide h-auto">
-                    <article class="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-[#3b2670]/12 bg-white shadow-[0_8px_26px_-10px_rgba(26,19,64,0.1)] transition-all duration-300 ease-out hover:-translate-y-1.5 hover:border-[#3b2670]/35 hover:shadow-[0_22px_44px_-14px_rgba(59,38,112,0.24)]">
-                        <!-- Top Hero-Matched Banner -->
-                        <div class="relative h-28 w-full overflow-hidden bg-gradient-to-r from-[#1a1340] via-[#3b2670] to-[#4c328a] transition-all duration-500 group-hover:brightness-110">
-                            <div class="pointer-events-none absolute inset-0 opacity-30 [background:radial-gradient(circle_at_20%_30%,#a78bfa_0%,transparent_55%),radial-gradient(circle_at_85%_70%,#e879f9_0%,transparent_50%)]"></div>
-                            <div class="pointer-events-none absolute -right-6 -top-6 h-24 w-24 rounded-full border border-white/10"></div>
-                            <div class="pointer-events-none absolute -left-4 -bottom-10 h-28 w-28 rounded-full border border-white/10"></div>
-                        </div>
-
-                        <!-- Overlapping Larger Avatar -->
-                        <div class="relative mx-auto -mt-14 flex justify-center sm:-mt-16">
-                            <div class="relative h-28 w-28 rounded-full bg-white p-1 shadow-[0_10px_24px_-6px_rgba(26,19,64,0.32)] ring-4 ring-[#3b2670]/20 transition-all duration-300 group-hover:ring-[#3b2670]/45 group-hover:shadow-[0_14px_28px_-6px_rgba(59,38,112,0.38)] sm:h-32 sm:w-32">
-                                <img src="{{ asset('assets/frontend/images/instructor-team.jpg') }}" alt="Fahad Hossain Shovon" class="h-full w-full rounded-full object-cover">
-                            </div>
-                        </div>
-
-                        <!-- Card Body -->
-                        <div class="flex flex-1 flex-col items-center px-6 pb-6 pt-4 text-center">
-                            <h3 class="font-display text-lg font-semibold tracking-tight text-slate-900 transition-colors duration-200 group-hover:text-[#3b2670] sm:text-xl">
-                                Fahad Hossain Shovon
-                            </h3>
-
-                            <!-- Subject Pill -->
-                            <span class="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-[#3b2670]/15 bg-[#f4f0ff] px-3.5 py-1 text-xs font-semibold text-[#3b2670]">
-                                <i data-lucide="book-open" class="h-3.5 w-3.5"></i>
-                                Higher Math
-                            </span>
-
-                            <!-- Credentials -->
-                            <p class="mt-3.5 text-sm text-slate-600">
-                                Founder &amp; Chief Mentor, Mathletes
-                            </p>
-                            <p class="mt-1 text-xs text-slate-500">
-                                Mathematics, University of Chittagong
-                            </p>
-
-                            <!-- Social Media Icons -->
-                            <div class="mt-auto flex items-center justify-center gap-3.5 pt-5">
-                                <a href="#instructors" aria-label="YouTube" class="grid h-10 w-10 place-items-center rounded-full bg-[#ef4444] text-white shadow-[0_6px_16px_-4px_rgba(239,68,68,0.5)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#dc2626] hover:shadow-[0_10px_20px_-4px_rgba(239,68,68,0.65)]">
-                                    <i class="ph-fill ph-youtube-logo text-lg"></i>
-                                </a>
-                                <a href="#instructors" aria-label="Facebook" class="grid h-10 w-10 place-items-center rounded-full bg-[#2563eb] text-white shadow-[0_6px_16px_-4px_rgba(37,99,235,0.5)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#1d4ed8] hover:shadow-[0_10px_20px_-4px_rgba(37,99,235,0.65)]">
-                                    <i class="ph-fill ph-facebook-logo text-lg"></i>
-                                </a>
-                            </div>
-                        </div>
-                    </article>
-                </div>
-
-                <!-- Instructor 4 -->
-                <div class="swiper-slide h-auto">
-                    <article class="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-[#3b2670]/12 bg-white shadow-[0_8px_26px_-10px_rgba(26,19,64,0.1)] transition-all duration-300 ease-out hover:-translate-y-1.5 hover:border-[#3b2670]/35 hover:shadow-[0_22px_44px_-14px_rgba(59,38,112,0.24)]">
-                        <!-- Top Hero-Matched Banner -->
-                        <div class="relative h-28 w-full overflow-hidden bg-gradient-to-r from-[#1a1340] via-[#3b2670] to-[#4c328a] transition-all duration-500 group-hover:brightness-110">
-                            <div class="pointer-events-none absolute inset-0 opacity-30 [background:radial-gradient(circle_at_20%_30%,#a78bfa_0%,transparent_55%),radial-gradient(circle_at_85%_70%,#e879f9_0%,transparent_50%)]"></div>
-                            <div class="pointer-events-none absolute -right-6 -top-6 h-24 w-24 rounded-full border border-white/10"></div>
-                            <div class="pointer-events-none absolute -left-4 -bottom-10 h-28 w-28 rounded-full border border-white/10"></div>
-                        </div>
-
-                        <!-- Overlapping Larger Avatar -->
-                        <div class="relative mx-auto -mt-14 flex justify-center sm:-mt-16">
-                            <div class="relative h-28 w-28 rounded-full bg-white p-1 shadow-[0_10px_24px_-6px_rgba(26,19,64,0.32)] ring-4 ring-[#3b2670]/20 transition-all duration-300 group-hover:ring-[#3b2670]/45 group-hover:shadow-[0_14px_28px_-6px_rgba(59,38,112,0.38)] sm:h-32 sm:w-32">
-                                <img src="{{ asset('assets/frontend/images/instructor-niaz.jpg') }}" alt="Tanvir Hasan" class="h-full w-full rounded-full object-cover">
-                            </div>
-                        </div>
-
-                        <!-- Card Body -->
-                        <div class="flex flex-1 flex-col items-center px-6 pb-6 pt-4 text-center">
-                            <h3 class="font-display text-lg font-semibold tracking-tight text-slate-900 transition-colors duration-200 group-hover:text-[#3b2670] sm:text-xl">
-                                Tanvir Hasan
-                            </h3>
-
-                            <!-- Subject Pill -->
-                            <span class="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-[#3b2670]/15 bg-[#f4f0ff] px-3.5 py-1 text-xs font-semibold text-[#3b2670]">
-                                <i data-lucide="book-open" class="h-3.5 w-3.5"></i>
-                                ICT &amp; Programming
-                            </span>
-
-                            <!-- Credentials -->
-                            <p class="mt-3.5 text-sm text-slate-600">
-                                Senior Software Engineer &amp; ICT Educator
-                            </p>
-                            <p class="mt-1 text-xs text-slate-500">
-                                B.Sc. in CSE, BUET
-                            </p>
-
-                            <!-- Social Media Icons -->
-                            <div class="mt-auto flex items-center justify-center gap-3.5 pt-5">
-                                <a href="#instructors" aria-label="YouTube" class="grid h-10 w-10 place-items-center rounded-full bg-[#ef4444] text-white shadow-[0_6px_16px_-4px_rgba(239,68,68,0.5)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#dc2626] hover:shadow-[0_10px_20px_-4px_rgba(239,68,68,0.65)]">
-                                    <i class="ph-fill ph-youtube-logo text-lg"></i>
-                                </a>
-                                <a href="#instructors" aria-label="Facebook" class="grid h-10 w-10 place-items-center rounded-full bg-[#2563eb] text-white shadow-[0_6px_16px_-4px_rgba(37,99,235,0.5)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#1d4ed8] hover:shadow-[0_10px_20px_-4px_rgba(37,99,235,0.65)]">
-                                    <i class="ph-fill ph-facebook-logo text-lg"></i>
-                                </a>
-                            </div>
-                        </div>
-                    </article>
-                </div>
-
-                <!-- Instructor 5 -->
-                <div class="swiper-slide h-auto">
-                    <article class="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-[#3b2670]/12 bg-white shadow-[0_8px_26px_-10px_rgba(26,19,64,0.1)] transition-all duration-300 ease-out hover:-translate-y-1.5 hover:border-[#3b2670]/35 hover:shadow-[0_22px_44px_-14px_rgba(59,38,112,0.24)]">
-                        <!-- Top Hero-Matched Banner -->
-                        <div class="relative h-28 w-full overflow-hidden bg-gradient-to-r from-[#1a1340] via-[#3b2670] to-[#4c328a] transition-all duration-500 group-hover:brightness-110">
-                            <div class="pointer-events-none absolute inset-0 opacity-30 [background:radial-gradient(circle_at_20%_30%,#a78bfa_0%,transparent_55%),radial-gradient(circle_at_85%_70%,#e879f9_0%,transparent_50%)]"></div>
-                            <div class="pointer-events-none absolute -right-6 -top-6 h-24 w-24 rounded-full border border-white/10"></div>
-                            <div class="pointer-events-none absolute -left-4 -bottom-10 h-28 w-28 rounded-full border border-white/10"></div>
-                        </div>
-
-                        <!-- Overlapping Larger Avatar -->
-                        <div class="relative mx-auto -mt-14 flex justify-center sm:-mt-16">
-                            <div class="relative h-28 w-28 rounded-full bg-white p-1 shadow-[0_10px_24px_-6px_rgba(26,19,64,0.32)] ring-4 ring-[#3b2670]/20 transition-all duration-300 group-hover:ring-[#3b2670]/45 group-hover:shadow-[0_14px_28px_-6px_rgba(59,38,112,0.38)] sm:h-32 sm:w-32">
-                                <img src="{{ asset('assets/frontend/images/instructor-rafiul.jpg') }}" alt="Junnurain Khan" class="h-full w-full rounded-full object-cover">
-                            </div>
-                        </div>
-
-                        <!-- Card Body -->
-                        <div class="flex flex-1 flex-col items-center px-6 pb-6 pt-4 text-center">
-                            <h3 class="font-display text-lg font-semibold tracking-tight text-slate-900 transition-colors duration-200 group-hover:text-[#3b2670] sm:text-xl">
-                                Junnurain Khan
-                            </h3>
-
-                            <!-- Subject Pill -->
-                            <span class="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-[#3b2670]/15 bg-[#f4f0ff] px-3.5 py-1 text-xs font-semibold text-[#3b2670]">
-                                <i data-lucide="book-open" class="h-3.5 w-3.5"></i>
-                                Biology
-                            </span>
-
-                            <!-- Credentials -->
-                            <p class="mt-3.5 text-sm text-slate-600">
-                                Lead Medical Admission Mentor
-                            </p>
-                            <p class="mt-1 text-xs text-slate-500">
-                                MBBS, Dhaka Medical College (DMC)
-                            </p>
-
-                            <!-- Social Media Icons -->
-                            <div class="mt-auto flex items-center justify-center gap-3.5 pt-5">
-                                <a href="#instructors" aria-label="YouTube" class="grid h-10 w-10 place-items-center rounded-full bg-[#ef4444] text-white shadow-[0_6px_16px_-4px_rgba(239,68,68,0.5)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#dc2626] hover:shadow-[0_10px_20px_-4px_rgba(239,68,68,0.65)]">
-                                    <i class="ph-fill ph-youtube-logo text-lg"></i>
-                                </a>
-                                <a href="#instructors" aria-label="Facebook" class="grid h-10 w-10 place-items-center rounded-full bg-[#2563eb] text-white shadow-[0_6px_16px_-4px_rgba(37,99,235,0.5)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#1d4ed8] hover:shadow-[0_10px_20px_-4px_rgba(37,99,235,0.65)]">
-                                    <i class="ph-fill ph-facebook-logo text-lg"></i>
-                                </a>
-                            </div>
-                        </div>
-                    </article>
-                </div>
-
+                <!-- Pagination -->
+                <div class="swiper-pagination instructor-pagination"></div>
             </div>
-
-            <!-- Pagination -->
-            <div class="swiper-pagination instructor-pagination"></div>
-        </div>
+        @else
+            <div class="mt-8 rounded-2xl border border-[#3b2670]/12 bg-white px-6 py-12 text-center shadow-sm">
+                <div class="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-[#f4f0ff] text-[#3b2670]">
+                    <i data-lucide="users" class="h-6 w-6"></i>
+                </div>
+                <h3 class="mt-3 font-display text-base font-bold text-slate-900">Instructors Coming Soon</h3>
+                <p class="mt-1 text-xs text-slate-500">Published instructors will appear here once added from the admin panel.</p>
+            </div>
+        @endif
     </div>
 </section>
 

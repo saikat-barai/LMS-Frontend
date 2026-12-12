@@ -193,3 +193,132 @@ it('displays full course details including subjects, rich description, billing i
 
     $this->get(route('courses.show', $inactive->slug))->assertNotFound();
 });
+
+it('filters courses by delivery_mode when clicking online or offline course links', function () {
+    $class10 = AcademicClass::query()->create([
+        'name' => 'Class 10',
+        'sort_order' => 1,
+        'status' => ClassStatus::Active->value,
+    ]);
+
+    $batch = Batch::query()->create([
+        'class_id' => $class10->id,
+        'name' => 'SSC 27',
+        'sort_order' => 1,
+        'status' => ClassStatus::Active->value,
+    ]);
+
+    Course::query()->create([
+        'type' => 'single',
+        'delivery_mode' => 'online',
+        'class_id' => $class10->id,
+        'batch_id' => $batch->id,
+        'title' => 'Online Live Physics Batch',
+        'slug' => 'online-live-physics-batch',
+        'regular_price' => 1500,
+        'status' => ClassStatus::Active->value,
+    ]);
+
+    Course::query()->create([
+        'type' => 'single',
+        'delivery_mode' => 'offline',
+        'class_id' => $class10->id,
+        'batch_id' => $batch->id,
+        'title' => 'Campus Offline Chemistry Batch',
+        'slug' => 'campus-offline-chemistry-batch',
+        'regular_price' => 2000,
+        'status' => ClassStatus::Active->value,
+    ]);
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertSee(route('courses', ['mode' => 'online']), false)
+        ->assertSee(route('courses', ['mode' => 'offline']), false);
+
+    $this->get(route('courses', ['mode' => 'online']))
+        ->assertOk()
+        ->assertSee('Online Live Physics Batch')
+        ->assertDontSee('Campus Offline Chemistry Batch');
+
+    $this->get(route('courses', ['mode' => 'offline']))
+        ->assertOk()
+        ->assertSee('Campus Offline Chemistry Batch')
+        ->assertDontSee('Online Live Physics Batch');
+});
+
+it('renders dynamic top courses on the homepage prioritized by featured and sort_order', function () {
+    $class10 = AcademicClass::query()->create([
+        'name' => 'HSC',
+        'sort_order' => 1,
+        'status' => ClassStatus::Active->value,
+    ]);
+
+    $batch = Batch::query()->create([
+        'class_id' => $class10->id,
+        'name' => 'HSC 28',
+        'sort_order' => 1,
+        'status' => ClassStatus::Active->value,
+    ]);
+
+    $instructor = Admin::query()->create([
+        'name' => 'Dr. Rafiul Alam',
+        'phone' => '01744444444',
+        'email' => 'rafiul@zacademy.edu',
+        'role' => AdminRole::Teacher->value,
+        'designation' => 'Senior Chemistry Mentor',
+        'password' => '12345678',
+        'status' => AdminStatus::Active->value,
+        'sort_order' => 1,
+    ]);
+
+    $regularCourse = Course::query()->create([
+        'type' => 'single',
+        'delivery_mode' => 'online',
+        'class_id' => $class10->id,
+        'batch_id' => $batch->id,
+        'title' => 'Regular Biology Batch',
+        'slug' => 'regular-biology-batch',
+        'regular_price' => 2000,
+        'sale_price' => 1500,
+        'is_featured' => false,
+        'sort_order' => 1,
+        'status' => ClassStatus::Active->value,
+    ]);
+
+    $featuredCourse = Course::query()->create([
+        'type' => 'combo',
+        'delivery_mode' => 'online',
+        'class_id' => $class10->id,
+        'batch_id' => $batch->id,
+        'title' => 'Featured Chemistry Master Combo',
+        'slug' => 'featured-chemistry-master-combo',
+        'regular_price' => 4500,
+        'sale_price' => 3200,
+        'is_featured' => true,
+        'sort_order' => 5,
+        'status' => ClassStatus::Active->value,
+    ]);
+    $featuredCourse->instructors()->sync([$instructor->id]);
+
+    Course::query()->create([
+        'type' => 'single',
+        'delivery_mode' => 'online',
+        'class_id' => $class10->id,
+        'batch_id' => $batch->id,
+        'title' => 'Inactive Hidden Course',
+        'slug' => 'inactive-hidden-course',
+        'regular_price' => 1000,
+        'is_featured' => true,
+        'status' => ClassStatus::Inactive->value,
+    ]);
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertSeeInOrder([$featuredCourse->title, $regularCourse->title])
+        ->assertSee('Dr. Rafiul Alam')
+        ->assertSee('Senior Chemistry Mentor')
+        ->assertSee('৳3,200')
+        ->assertSee('Save ৳1,300')
+        ->assertSee(route('courses.show', $featuredCourse->slug), false)
+        ->assertDontSee('Inactive Hidden Course');
+});

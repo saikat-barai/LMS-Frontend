@@ -64,15 +64,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // 4. Hero Coverflow-style Carousel (centered peeks + scaled side cards)
   if (typeof Swiper !== 'undefined' && document.querySelector('.hero-swiper')) {
-    const HERO_UNIQUE = 3;
+    const heroDots = document.querySelectorAll('.hero-swiper-pagination [data-hero-dot]');
+    const HERO_UNIQUE = heroDots.length > 0 ? heroDots.length : 1;
+    const hasMultipleSlides = HERO_UNIQUE > 1;
 
     const heroSwiper = new Swiper('.hero-swiper', {
-      grabCursor: true,
+      grabCursor: hasMultipleSlides,
       centeredSlides: true,
       slidesPerView: 'auto',
       spaceBetween: 14,
-      initialSlide: 1,
-      loop: true,
+      initialSlide: hasMultipleSlides ? 1 : 0,
+      loop: hasMultipleSlides,
       speed: 650,
       watchSlidesProgress: true,
       breakpoints: {
@@ -80,15 +82,19 @@ document.addEventListener('DOMContentLoaded', () => {
           spaceBetween: -36,
         },
       },
-      autoplay: {
-        delay: 5000,
-        disableOnInteraction: false,
-        pauseOnMouseEnter: true,
-      },
-      navigation: {
-        nextEl: '#hero-swiper-next',
-        prevEl: '#hero-swiper-prev',
-      },
+      autoplay: hasMultipleSlides
+        ? {
+            delay: 5000,
+            disableOnInteraction: false,
+            pauseOnMouseEnter: true,
+          }
+        : false,
+      navigation: hasMultipleSlides
+        ? {
+            nextEl: '#hero-swiper-next',
+            prevEl: '#hero-swiper-prev',
+          }
+        : false,
       on: {
         init(swiper) {
           syncHeroPagination(swiper);
@@ -209,16 +215,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // 6. Instructors Swiper Carousel Initialization
   if (typeof Swiper !== 'undefined' && document.querySelector('.instructor-swiper')) {
+    const instructorSlidesCount = document.querySelectorAll('.instructor-swiper .swiper-slide').length;
     new Swiper('.instructor-swiper', {
       slidesPerView: 1,
       spaceBetween: 24,
-      loop: true,
-      grabCursor: true,
-      autoplay: {
-        delay: 4200,
-        disableOnInteraction: false,
-        pauseOnMouseEnter: true,
-      },
+      loop: instructorSlidesCount > 3,
+      grabCursor: instructorSlidesCount > 1,
+      autoplay: instructorSlidesCount > 1
+        ? {
+            delay: 4200,
+            disableOnInteraction: false,
+            pauseOnMouseEnter: true,
+          }
+        : false,
       pagination: {
         el: '.instructor-pagination',
         clickable: true,

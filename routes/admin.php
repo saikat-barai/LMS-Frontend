@@ -12,6 +12,7 @@ use App\Http\Controllers\Backend\PaymentsController;
 use App\Http\Controllers\Backend\PolicyPagesController;
 use App\Http\Controllers\Backend\ProductCategoriesController;
 use App\Http\Controllers\Backend\ProductsController;
+use App\Http\Controllers\Backend\SlidersController;
 use App\Http\Controllers\Backend\StudentsController;
 use App\Http\Controllers\Backend\SubjectsController;
 use Illuminate\Support\Facades\Route;
@@ -131,6 +132,14 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::put('/{classSchedule}', 'update')->name('update');
             Route::patch('/{classSchedule}/status', 'updateStatus')->name('status');
             Route::delete('/{classSchedule}', 'destroy')->name('destroy');
+        });
+
+        Route::controller(SlidersController::class)->prefix('sliders')->name('sliders.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->name('store');
+            Route::put('/{slider}', 'update')->name('update');
+            Route::patch('/{slider}/status', 'updateStatus')->name('status');
+            Route::delete('/{slider}', 'destroy')->name('destroy');
         });
     });
 });

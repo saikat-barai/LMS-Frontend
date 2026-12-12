@@ -796,6 +796,12 @@ h1, h2, h3, h4, h5, h6, .font-display {
   padding-bottom: 2.25rem;
 }
 
+@media (min-width: 1024px) {
+  .hero-section {
+    padding-top: 7.25rem;
+  }
+}
+
 @media (max-width: 768px) {
   .hero-section {
     padding-top: 4.25rem;

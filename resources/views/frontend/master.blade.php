@@ -92,13 +92,13 @@
                         Products
                         <span class="active-indicator {{ request()->routeIs('products*') ? '' : 'is-hidden' }}"></span>
                     </a>
-                    <a href="{{ route('home') }}#exams" data-nav-target="exams" class="desktop-nav-link">
+                    <a href="{{ route('exams') }}" data-nav-target="exams" class="desktop-nav-link {{ request()->routeIs('exams') ? 'is-active' : '' }}">
                         Exams
-                        <span class="active-indicator is-hidden"></span>
+                        <span class="active-indicator {{ request()->routeIs('exams') ? '' : 'is-hidden' }}"></span>
                     </a>
-                    <a href="{{ route('home') }}#ebooks" data-nav-target="ebooks" class="desktop-nav-link">
+                    <a href="{{ route('ebooks') }}" data-nav-target="ebooks" class="desktop-nav-link {{ request()->routeIs('ebooks') ? 'is-active' : '' }}">
                         E-Books
-                        <span class="active-indicator is-hidden"></span>
+                        <span class="active-indicator {{ request()->routeIs('ebooks') ? '' : 'is-hidden' }}"></span>
                     </a>
                 </nav>
 
@@ -124,8 +124,8 @@
                 <a href="{{ route('courses') }}" class="header-mobile-link {{ request()->routeIs('courses*') ? 'is-active' : '' }}">Courses</a>
                 <a href="{{ route('instructors') }}" class="header-mobile-link {{ request()->routeIs('instructors*') ? 'is-active' : '' }}">Instructors</a>
                 <a href="{{ route('products') }}" class="header-mobile-link {{ request()->routeIs('products*') ? 'is-active' : '' }}">Products</a>
-                <a href="{{ route('home') }}#exams" class="header-mobile-link">Exams</a>
-                <a href="{{ route('home') }}#ebooks" class="header-mobile-link">E-Books</a>
+                <a href="{{ route('exams') }}" class="header-mobile-link {{ request()->routeIs('exams') ? 'is-active' : '' }}">Exams</a>
+                <a href="{{ route('ebooks') }}" class="header-mobile-link {{ request()->routeIs('ebooks') ? 'is-active' : '' }}">E-Books</a>
                 <div class="header-mobile-cta">
                     @if (Auth::guard('student')->check())
                         <a href="{{ route('student.dashboard') }}" class="header-cta-btn header-cta-btn--block">Dashboard</a>

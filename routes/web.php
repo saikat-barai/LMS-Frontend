@@ -14,6 +14,8 @@ Route::get('/courses/{course:slug}', [CoursesController::class, 'show'])->name('
 Route::post('/courses/{course:slug}/enroll', [CoursesController::class, 'enroll'])->name('courses.enroll');
 Route::get('/instructors', [InstructorsController::class, 'index'])->name('instructors');
 Route::get('/products', [ProductsController::class, 'index'])->name('products');
+Route::get('/exams', [PagesController::class, 'exams'])->name('exams');
+Route::get('/ebooks', [PagesController::class, 'ebooks'])->name('ebooks');
 Route::get('/terms-and-conditions', [PagesController::class, 'terms'])->name('policies.terms');
 Route::get('/refund-policy', [PagesController::class, 'refund'])->name('policies.refund');
 

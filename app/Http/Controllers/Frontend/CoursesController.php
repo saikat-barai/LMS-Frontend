@@ -18,17 +18,27 @@ use Illuminate\View\View;
 
 class CoursesController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
+        $requestedMode = strtolower((string) $request->query('mode', 'all'));
+        $mode = in_array($requestedMode, ['online', 'offline'], true) ? $requestedMode : 'all';
+
         if (! Schema::hasTable('courses')) {
             return view('frontend.course.index', [
                 'courses' => collect(),
                 'batches' => collect(),
+                'mode' => $mode,
             ]);
         }
 
-        $courses = Course::query()
-            ->where('status', ClassStatus::Active)
+        $coursesQuery = Course::query()
+            ->where('status', ClassStatus::Active);
+
+        if ($mode !== 'all') {
+            $coursesQuery->where('delivery_mode', $mode);
+        }
+
+        $courses = $coursesQuery
             ->with([
                 'academicClass',
                 'batch',
@@ -50,12 +60,18 @@ class CoursesController extends Controller
         $batches = Schema::hasTable('batches')
             ? Batch::query()
                 ->where('status', ClassStatus::Active)
-                ->whereHas('courses', function ($query): void {
+                ->whereHas('courses', function ($query) use ($mode): void {
                     $query->where('status', ClassStatus::Active);
+                    if ($mode !== 'all') {
+                        $query->where('delivery_mode', $mode);
+                    }
                 })
                 ->withCount([
-                    'courses' => function ($query): void {
+                    'courses' => function ($query) use ($mode): void {
                         $query->where('status', ClassStatus::Active);
+                        if ($mode !== 'all') {
+                            $query->where('delivery_mode', $mode);
+                        }
                     },
                 ])
                 ->orderBy('sort_order', 'asc')
@@ -66,6 +82,7 @@ class CoursesController extends Controller
         return view('frontend.course.index', [
             'courses' => $courses,
             'batches' => $batches,
+            'mode' => $mode,
         ]);
     }
 

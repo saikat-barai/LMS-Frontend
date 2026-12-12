@@ -98,4 +98,12 @@ it('renders active instructors ordered by sort_order with assigned subjects orde
     expect(strpos($html, 'Physics'))->toBeLessThan(strpos($html, 'Mathematics'));
     expect(strpos($html, 'Niaz Morshed Faysal'))->toBeLessThan(strpos($html, 'Dr. Rafiul Alam'));
     expect(strpos($html, 'Founder &amp; Lead Instructor, Physics Wing'))->toBeLessThan(strpos($html, 'B.Sc. in CSE, AUST'));
+
+    $homeResponse = $this->get(route('home'));
+    $homeResponse->assertOk()
+        ->assertSeeInOrder(['Niaz Morshed Faysal', 'Dr. Rafiul Alam'])
+        ->assertSee('Physics')
+        ->assertSee('https://youtube.com/@niaz')
+        ->assertDontSee('Hidden Super Admin')
+        ->assertDontSee('Inactive Teacher');
 });

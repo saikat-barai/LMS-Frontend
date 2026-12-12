@@ -27,6 +27,32 @@ class PagesController extends Controller
     }
 
     /**
+     * Display the upcoming Exams placeholder page.
+     */
+    public function exams(): View
+    {
+        return view('frontend.pages.upcoming', [
+            'pageTitle' => 'Exams',
+            'heading' => 'Online Exams — Upcoming',
+            'subtitle' => 'Interactive MCQ, CQ model tests, chapter-wise quizzes, and live merit leaderboards are coming soon to Zihad Academy.',
+            'icon' => 'ph-exam',
+        ]);
+    }
+
+    /**
+     * Display the upcoming E-Books placeholder page.
+     */
+    public function ebooks(): View
+    {
+        return view('frontend.pages.upcoming', [
+            'pageTitle' => 'E-Books',
+            'heading' => 'Digital E-Books — Upcoming',
+            'subtitle' => 'Smart interactive E-Books, lecture compendiums, and formula guides are coming soon to Zihad Academy.',
+            'icon' => 'ph-book-open-text',
+        ]);
+    }
+
+    /**
      * Load an active policy page or abort with 404 when inactive/unavailable.
      */
     private function renderPolicy(string $slug, string $fallbackLabel): View
