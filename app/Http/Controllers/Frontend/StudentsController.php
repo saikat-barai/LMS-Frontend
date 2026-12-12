@@ -6,7 +6,10 @@ use App\Enums\ClassStatus;
 use App\Http\Controllers\Controller;
 use App\Models\AcademicClass;
 use App\Models\Batch;
+use App\Models\ClassSchedule;
+use App\Models\Enrollment;
 use App\Models\Student;
+use App\Models\StudentPayment;
 use App\Services\ImageUploadService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -63,7 +66,7 @@ class StudentsController extends Controller
 
         return redirect()
             ->to($this->safeRedirectUrl($request->input('redirect')))
-            ->with('success', 'Welcome back, ' . $student->name . '!');
+            ->with('success', 'Welcome back, '.$student->name.'!');
     }
 
     public function logout(Request $request): RedirectResponse
@@ -142,7 +145,7 @@ class StudentsController extends Controller
 
         return redirect()
             ->to($this->safeRedirectUrl($request->input('redirect')))
-            ->with('success', 'Student registration completed! Your ID is #' . $student->student_code);
+            ->with('success', 'Student registration completed! Your ID is #'.$student->student_code);
     }
 
     public function dashboard(): View
@@ -177,7 +180,7 @@ class StudentsController extends Controller
 
     public function notifications(): View
     {
-        return view('frontend.student.notifications');
+        return view('frontend.student.notifications', $this->loadStudentPortalData());
     }
 
     public function profile(): View
@@ -278,34 +281,38 @@ class StudentsController extends Controller
     {
         $classes = Schema::hasTable('classes')
             ? AcademicClass::query()
-            ->where('status', ClassStatus::Active)
-            ->orderBy('sort_order', 'asc')
-            ->orderBy('name', 'asc')
-            ->get()
+                ->where('status', ClassStatus::Active)
+                ->orderBy('sort_order', 'asc')
+                ->orderBy('name', 'asc')
+                ->get()
             : collect();
 
         $batches = Schema::hasTable('batches')
             ? Batch::query()
-            ->with('academicClass')
-            ->where('status', ClassStatus::Active)
-            ->orderBy('sort_order', 'asc')
-            ->orderBy('name', 'asc')
-            ->get()
+                ->with('academicClass')
+                ->where('status', ClassStatus::Active)
+                ->orderBy('sort_order', 'asc')
+                ->orderBy('name', 'asc')
+                ->get()
             : collect();
 
         return [$classes, $batches];
     }
 
     /**
-     * Load authenticated student's real enrollments, payments, and fee totals.
+     * Load authenticated student's real enrollments, payments, class schedules, and alerts.
      *
      * @return array{
      *     student: Student|null,
-     *     enrollments: Collection<int, \App\Models\Enrollment>,
-     *     payments: Collection<int, \App\Models\StudentPayment>,
+     *     enrollments: Collection<int, Enrollment>,
+     *     payments: Collection<int, StudentPayment>,
      *     totalPayable: int,
      *     totalPaid: int,
-     *     totalDue: int
+     *     totalDue: int,
+     *     liveSchedules: Collection<int, ClassSchedule>,
+     *     upcomingSchedules: Collection<int, ClassSchedule>,
+     *     pastSchedules: Collection<int, ClassSchedule>,
+     *     studentNotifications: Collection<int, array<string, mixed>>
      * }
      */
     private function loadStudentPortalData(): array
@@ -321,6 +328,10 @@ class StudentsController extends Controller
                 'totalPayable' => 0,
                 'totalPaid' => 0,
                 'totalDue' => 0,
+                'liveSchedules' => collect(),
+                'upcomingSchedules' => collect(),
+                'pastSchedules' => collect(),
+                'studentNotifications' => collect(),
             ];
         }
 
@@ -336,6 +347,81 @@ class StudentsController extends Controller
                 ->get()
             : collect();
 
+        $enrolledCourseIds = $enrollments
+            ->where('status', '!=', 'cancelled')
+            ->pluck('course_id')
+            ->unique()
+            ->values()
+            ->all();
+
+        $allSchedules = (Schema::hasTable('class_schedules') && count($enrolledCourseIds) > 0)
+            ? ClassSchedule::query()
+                ->whereIn('course_id', $enrolledCourseIds)
+                ->where('status', '!=', 'cancelled')
+                ->with(['course', 'instructor', 'subject'])
+                ->orderBy('scheduled_date', 'asc')
+                ->orderBy('start_time', 'asc')
+                ->get()
+            : collect();
+
+        $liveSchedules = $allSchedules->filter(fn (ClassSchedule $s): bool => $s->isLiveNow())->values();
+        $upcomingSchedules = $allSchedules->filter(fn (ClassSchedule $s): bool => $s->isUpcoming())->values();
+        $pastSchedules = $allSchedules
+            ->reject(fn (ClassSchedule $s): bool => $s->isLiveNow() || $s->isUpcoming())
+            ->values();
+
+        $studentNotifications = collect();
+
+        foreach ($liveSchedules as $live) {
+            $studentNotifications->push([
+                'type' => 'live',
+                'badge' => 'LIVE NOW',
+                'title' => $live->title,
+                'course' => $live->course?->title ?? 'Enrolled Course',
+                'message' => $live->isOnline()
+                    ? 'Class is currently live on Google Meet ('.$live->timeRangeLabel().').'
+                    : 'Offline class is running now'.($live->location ? ' at '.$live->location : '').'.',
+                'time_label' => 'Live Now',
+                'action_label' => $live->isOnline() && $live->meeting_link ? 'Join Google Meet' : 'Open Classroom',
+                'action_url' => $live->isOnline() && $live->meeting_link ? $live->meeting_link : route('student.classroom'),
+                'external' => $live->isOnline() && ! empty($live->meeting_link),
+            ]);
+        }
+
+        foreach ($upcomingSchedules->take(6) as $upcoming) {
+            $dateText = $upcoming->scheduled_date?->isToday()
+                ? 'Today'
+                : ($upcoming->scheduled_date?->isTomorrow() ? 'Tomorrow' : ($upcoming->scheduled_date?->format('d M Y') ?? ''));
+
+            $studentNotifications->push([
+                'type' => 'schedule',
+                'badge' => $upcoming->isOnline() ? 'Online Class' : 'Campus Class',
+                'title' => $upcoming->title,
+                'course' => $upcoming->course?->title ?? 'Enrolled Course',
+                'message' => $upcoming->isOnline()
+                    ? "Scheduled for {$dateText} at {$upcoming->timeRangeLabel()} via Google Meet."
+                    : "Scheduled for {$dateText} at {$upcoming->timeRangeLabel()}".($upcoming->location ? " ({$upcoming->location})" : '').'.',
+                'time_label' => trim($dateText.' • '.$upcoming->startsAt()->format('h:i A')),
+                'action_label' => 'View Schedule',
+                'action_url' => route('student.classroom'),
+                'external' => false,
+            ]);
+        }
+
+        foreach ($enrollments->filter(fn ($e): bool => (int) $e->due_amount > 0) as $dueEnrollment) {
+            $studentNotifications->push([
+                'type' => 'payment',
+                'badge' => 'Payment Alert',
+                'title' => 'Due Balance: ৳'.number_format($dueEnrollment->due_amount),
+                'course' => $dueEnrollment->course?->title ?? 'Course Tuition',
+                'message' => 'Your tuition balance of ৳'.number_format($dueEnrollment->due_amount).' for '.($dueEnrollment->course?->title ?? 'course').' is pending.',
+                'time_label' => '#'.$dueEnrollment->enrollment_code,
+                'action_label' => 'View Payment',
+                'action_url' => route('student.orders'),
+                'external' => false,
+            ]);
+        }
+
         return [
             'student' => $student,
             'enrollments' => $enrollments,
@@ -343,6 +429,10 @@ class StudentsController extends Controller
             'totalPayable' => (int) $enrollments->sum('payable_amount'),
             'totalPaid' => (int) $enrollments->sum('paid_amount'),
             'totalDue' => (int) $enrollments->sum('due_amount'),
+            'liveSchedules' => $liveSchedules,
+            'upcomingSchedules' => $upcomingSchedules,
+            'pastSchedules' => $pastSchedules,
+            'studentNotifications' => $studentNotifications,
         ];
     }
 
@@ -378,7 +468,7 @@ class StudentsController extends Controller
 
     public function classroom(): View
     {
-        return view('frontend.student.classroom');
+        return view('frontend.student.classroom', $this->loadStudentPortalData());
     }
 
     public function examRoom(): View

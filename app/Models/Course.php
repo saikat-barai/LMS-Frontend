@@ -105,6 +105,16 @@ class Course extends Model
     }
 
     /**
+     * Class schedules assigned to this course/combo.
+     *
+     * @return HasMany<ClassSchedule, $this>
+     */
+    public function schedules(): HasMany
+    {
+        return $this->hasMany(ClassSchedule::class, 'course_id');
+    }
+
+    /**
      * Get the public thumbnail URL, if present.
      */
     public function thumbnailUrl(): ?string

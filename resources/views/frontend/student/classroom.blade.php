@@ -1,7 +1,81 @@
 @extends('frontend.student.layout')
 
 @section('student_content')
+@php
+    $isAuthenticatedStudent = isset($student) && $student !== null;
+    $classLiveList = $liveSchedules ?? collect();
+    $classUpcomingList = $upcomingSchedules ?? collect();
+    $allRoutineList = $classLiveList->merge($classUpcomingList);
+@endphp
     <div class="space-y-6">
+        @if ($isAuthenticatedStudent)
+            <!-- Dynamic Class Schedule & Google Meet Access Card -->
+            <div class="rounded-2xl border border-[#3b2670]/15 bg-white p-5 shadow-[0_8px_26px_-10px_rgba(26,19,64,0.08)] sm:p-6">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                    <div>
+                        <h2 class="font-display text-base font-bold text-slate-900 sm:text-lg">
+                            Live &amp; Scheduled Classes
+                        </h2>
+                        <p class="text-xs text-slate-500">
+                            Join live Google Meet sessions or check upcoming campus class schedules for your enrolled courses (Asia/Dhaka)
+                        </p>
+                    </div>
+                    <span class="rounded-full bg-[#f4f0ff] px-3 py-1 text-xs font-bold text-[#3b2670]">
+                        {{ $allRoutineList->count() }} {{ Str::plural('Class', $allRoutineList->count()) }}
+                    </span>
+                </div>
+
+                @if ($allRoutineList->isEmpty())
+                    <p class="py-6 text-center text-xs text-slate-500">
+                        No live or upcoming classes scheduled for your enrolled courses yet.
+                    </p>
+                @else
+                    <div class="mt-4 grid grid-cols-1 gap-3.5 md:grid-cols-2">
+                        @foreach ($allRoutineList as $sched)
+                            @php
+                                $isLive = $sched->isLiveNow();
+                            @endphp
+                            <div class="flex flex-col justify-between gap-3 rounded-xl border p-4 {{ $isLive ? 'border-rose-200 bg-rose-50/40' : 'border-slate-200/80 bg-slate-50/50' }}">
+                                <div>
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <span class="rounded px-2 py-0.5 text-[11px] font-bold {{ $isLive ? 'bg-rose-600 text-white' : ($sched->isOnline() ? 'bg-sky-50 text-sky-700' : 'bg-emerald-50 text-emerald-700') }}">
+                                            {{ $isLive ? 'LIVE NOW' : ($sched->isOnline() ? 'Online • Meet' : 'Offline • Campus') }}
+                                        </span>
+                                        <span class="text-xs font-bold text-[#3b2670]">
+                                            {{ $sched->scheduled_date?->format('d M Y') }} • {{ $sched->timeRangeLabel() }}
+                                        </span>
+                                    </div>
+
+                                    <h3 class="mt-2 font-display text-sm font-bold text-slate-900 sm:text-base">
+                                        {{ $sched->title }}
+                                    </h3>
+                                    <p class="mt-0.5 text-xs text-slate-500">
+                                        {{ $sched->course?->title ?? 'Course' }}
+                                        @if ($sched->instructor) • {{ $sched->instructor->name }} @endif
+                                    </p>
+                                    @if (! $sched->isOnline() && $sched->location)
+                                        <p class="mt-1 text-xs font-semibold text-emerald-700">
+                                            Location: {{ $sched->location }}
+                                        </p>
+                                    @endif
+                                </div>
+
+                                @if ($sched->isOnline() && $sched->meeting_link)
+                                    <a href="{{ $sched->meeting_link }}"
+                                       target="_blank"
+                                       rel="noopener noreferrer"
+                                       class="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg {{ $isLive ? 'bg-rose-600 hover:bg-rose-700' : 'bg-[#3b2670] hover:bg-[#2a1a54]' }} px-4 text-xs font-bold text-white transition">
+                                        <i data-lucide="video" class="h-3.5 w-3.5"></i>
+                                        <span>{{ $isLive ? 'Join Google Meet Now' : 'Google Meet Link' }}</span>
+                                    </a>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
+        @endif
+
         <!-- Top Breadcrumb & Course Header -->
         <div class="flex flex-col justify-between gap-3 rounded-2xl border border-[#3b2670]/12 bg-white p-4 shadow-[0_8px_26px_-10px_rgba(26,19,64,0.08)] sm:flex-row sm:items-center sm:px-6 sm:py-4">
             <div class="min-w-0">

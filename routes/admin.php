@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Backend\BatchesController;
 use App\Http\Controllers\Backend\ClassesController;
+use App\Http\Controllers\Backend\ClassSchedulesController;
 use App\Http\Controllers\Backend\CourseInstructorsController;
 use App\Http\Controllers\Backend\CoursesController;
 use App\Http\Controllers\Backend\DashboardController;
@@ -122,6 +123,14 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::delete('/{product}', 'destroy')->name('destroy');
             Route::post('/{product}/purchase', 'purchase')->name('purchase');
             Route::delete('/{product}/purchases/{purchase}', 'destroyPurchase')->name('purchases.destroy');
+        });
+
+        Route::controller(ClassSchedulesController::class)->prefix('schedules')->name('schedules.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->name('store');
+            Route::put('/{classSchedule}', 'update')->name('update');
+            Route::patch('/{classSchedule}/status', 'updateStatus')->name('status');
+            Route::delete('/{classSchedule}', 'destroy')->name('destroy');
         });
     });
 });

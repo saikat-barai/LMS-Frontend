@@ -154,10 +154,13 @@
                             </span>
                         </a>
 
-                        <a href="#" class="sidebar-nav-link">
+                        <a href="{{ route('admin.schedules.index') }}" class="sidebar-nav-link {{ request()->routeIs('admin.schedules.*') ? 'is-active' : '' }}">
                             <span class="flex items-center gap-2.5">
                                 <i data-lucide="calendar-clock" class="h-4 w-4"></i>
                                 <span>Class Schedule</span>
+                            </span>
+                            <span class="rounded bg-white/10 px-1.5 py-0.5 text-[11px] font-semibold text-slate-300">
+                                {{ \Illuminate\Support\Facades\Schema::hasTable('class_schedules') ? str_pad((string) \App\Models\ClassSchedule::whereIn('status', ['scheduled', 'live'])->count(), 2, '0', STR_PAD_LEFT) : '00' }}
                             </span>
                         </a>
 
