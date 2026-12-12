@@ -26,6 +26,8 @@ Route::prefix('student')->name('student.')->controller(StudentsController::class
     Route::get('/orders/details', 'orderDetails')->name('orders.details');
     Route::get('/notifications', 'notifications')->name('notifications');
     Route::get('/profile', 'profile')->name('profile');
+    Route::put('/profile', 'profileUpdate')->name('profile.update');
+    Route::put('/profile/password', 'passwordUpdate')->name('profile.password');
     Route::get('/classroom', 'classroom')->name('classroom');
     Route::get('/exam-room', 'examRoom')->name('exam.room');
 });

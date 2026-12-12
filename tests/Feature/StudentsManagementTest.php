@@ -12,6 +12,7 @@ use App\Models\Student;
 use App\Models\StudentPayment;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Hash;
 
 uses(RefreshDatabase::class);
 
@@ -558,4 +559,43 @@ it('registers a student from frontend and lists them in backend students module'
         ->assertSee('Md Ataur')
         ->assertSee('MD')
         ->assertDontSee('instructor-niaz.jpg');
+
+    // Update student profile photo & info from frontend portal
+    $this->actingAs($noPhotoStudent, 'student')
+        ->put(route('student.profile.update'), [
+            'name' => 'Md Ataur Rahman',
+            'phone' => '01766554433',
+            'guardian_phone' => '01866554433',
+            'whatsapp_number' => '01766554433',
+            'email' => 'ataur@example.com',
+            'date_of_birth' => '2009-05-14',
+            'gender' => 'male',
+            'class_id' => $data['academicClass']->id,
+            'batch_id' => $data['batch']->id,
+            'institution' => 'Notre Dame College',
+            'address' => 'Dhanmondi, Dhaka',
+            'profile_image' => UploadedFile::fake()->image('ataur.jpg', 250, 250),
+        ])
+        ->assertRedirect();
+
+    $noPhotoStudent->refresh();
+    expect($noPhotoStudent->name)->toBe('Md Ataur Rahman');
+    expect($noPhotoStudent->institution)->toBe('Notre Dame College');
+    expect($noPhotoStudent->profile_image)->toEndWith('.webp');
+
+    if ($noPhotoStudent->profile_image && file_exists(public_path($noPhotoStudent->profile_image))) {
+        @unlink(public_path($noPhotoStudent->profile_image));
+    }
+
+    // Password change from frontend profile
+    $this->actingAs($noPhotoStudent, 'student')
+        ->put(route('student.profile.password'), [
+            'current_password' => 'secret123',
+            'password' => 'newsecret123',
+            'password_confirmation' => 'newsecret123',
+        ])
+        ->assertRedirect()
+        ->assertSessionHas('success');
+
+    expect(Hash::check('newsecret123', $noPhotoStudent->fresh()->password))->toBeTrue();
 });

@@ -61,7 +61,7 @@ class StudentsController extends Controller
 
         return redirect()
             ->route('student.dashboard')
-            ->with('success', 'Welcome back, '.$student->name.'!');
+            ->with('success', 'Welcome back, ' . $student->name . '!');
     }
 
     public function logout(Request $request): RedirectResponse
@@ -139,7 +139,7 @@ class StudentsController extends Controller
 
         return redirect()
             ->route('student.dashboard')
-            ->with('success', 'Student registration completed! Your ID is #'.$student->student_code);
+            ->with('success', 'Student registration completed! Your ID is #' . $student->student_code);
     }
 
     public function dashboard(): View
@@ -187,6 +187,85 @@ class StudentsController extends Controller
         ]);
     }
 
+    public function profileUpdate(Request $request): RedirectResponse
+    {
+        /** @var Student|null $student */
+        $student = Auth::guard('student')->user();
+        if (! $student) {
+            return redirect()
+                ->route('student.login')
+                ->withErrors(['identity' => 'Please sign in to update your profile.']);
+        }
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'phone' => ['required', 'string', 'max:20', Rule::unique('students', 'phone')->ignore($student->id)],
+            'guardian_phone' => ['required', 'string', 'max:20'],
+            'whatsapp_number' => ['required', 'string', 'max:20'],
+            'email' => ['nullable', 'email', 'max:255', Rule::unique('students', 'email')->ignore($student->id)],
+            'date_of_birth' => ['required', 'date'],
+            'gender' => ['required', Rule::in(['male', 'female', 'other'])],
+            'class_id' => ['required', 'integer', 'exists:classes,id'],
+            'batch_id' => ['nullable', 'integer', 'exists:batches,id'],
+            'institution' => ['required', 'string', 'max:255'],
+            'address' => ['required', 'string', 'max:500'],
+            'profile_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+        ]);
+
+        $imagePath = $student->profile_image;
+        if ($request->hasFile('profile_image')) {
+            $this->imageUploadService->delete($student->profile_image);
+            $imagePath = $this->imageUploadService->uploadWebp($request->file('profile_image'), 'students');
+        }
+
+        $email = isset($validated['email']) && trim((string) $validated['email']) !== ''
+            ? trim((string) $validated['email'])
+            : null;
+
+        $student->update([
+            'name' => trim((string) $validated['name']),
+            'phone' => trim((string) $validated['phone']),
+            'guardian_phone' => trim((string) $validated['guardian_phone']),
+            'whatsapp_number' => trim((string) $validated['whatsapp_number']),
+            'email' => $email,
+            'date_of_birth' => $validated['date_of_birth'],
+            'gender' => $validated['gender'],
+            'class_id' => (int) $validated['class_id'],
+            'batch_id' => ! empty($validated['batch_id']) ? (int) $validated['batch_id'] : null,
+            'institution' => trim((string) $validated['institution']),
+            'address' => trim((string) $validated['address']),
+            'profile_image' => $imagePath,
+        ]);
+
+        return back()->with('success', 'Profile information updated successfully.');
+    }
+
+    public function passwordUpdate(Request $request): RedirectResponse
+    {
+        /** @var Student|null $student */
+        $student = Auth::guard('student')->user();
+        if (! $student) {
+            return redirect()
+                ->route('student.login')
+                ->withErrors(['identity' => 'Please sign in to change your password.']);
+        }
+
+        $validated = $request->validate([
+            'current_password' => ['required', 'string'],
+            'password' => ['required', 'string', 'min:6', 'confirmed'],
+        ]);
+
+        if (! Hash::check((string) $validated['current_password'], (string) $student->password)) {
+            return back()->withErrors(['current_password' => 'Your current password is incorrect.']);
+        }
+
+        $student->update([
+            'password' => $validated['password'],
+        ]);
+
+        return back()->with('success', 'Password updated successfully.');
+    }
+
     /**
      * Load active academic classes and batches for student forms.
      *
@@ -196,19 +275,19 @@ class StudentsController extends Controller
     {
         $classes = Schema::hasTable('classes')
             ? AcademicClass::query()
-                ->where('status', ClassStatus::Active)
-                ->orderBy('sort_order', 'asc')
-                ->orderBy('name', 'asc')
-                ->get()
+            ->where('status', ClassStatus::Active)
+            ->orderBy('sort_order', 'asc')
+            ->orderBy('name', 'asc')
+            ->get()
             : collect();
 
         $batches = Schema::hasTable('batches')
             ? Batch::query()
-                ->with('academicClass')
-                ->where('status', ClassStatus::Active)
-                ->orderBy('sort_order', 'asc')
-                ->orderBy('name', 'asc')
-                ->get()
+            ->with('academicClass')
+            ->where('status', ClassStatus::Active)
+            ->orderBy('sort_order', 'asc')
+            ->orderBy('name', 'asc')
+            ->get()
             : collect();
 
         return [$classes, $batches];
