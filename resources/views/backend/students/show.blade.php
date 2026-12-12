@@ -643,6 +643,106 @@
             </div>
         </div>
 
+        <!-- Purchased Products Section -->
+        @php
+            $studentProducts = $student->productPurchases ?? collect();
+        @endphp
+        <div class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
+                <div class="flex items-center gap-3">
+                    <span class="grid h-9 w-9 place-items-center rounded-xl bg-amber-50 text-amber-600">
+                        <i data-lucide="shopping-bag" class="h-4 w-4"></i>
+                    </span>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h3 class="font-display text-sm font-bold text-slate-900 sm:text-base">Purchased Products</h3>
+                            <span class="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-bold text-amber-700">
+                                {{ $studentProducts->count() }}
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-500">Academy merchandise, books, and kits assigned to this student</p>
+                    </div>
+                </div>
+
+                <a href="{{ route('admin.products.index') }}" class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 transition hover:border-[#3b2670]/40 hover:text-[#3b2670]">
+                    <i data-lucide="plus" class="h-3.5 w-3.5"></i>
+                    <span>Assign Product</span>
+                </a>
+            </div>
+
+            @if ($studentProducts->isNotEmpty())
+                <div class="overflow-x-auto">
+                    <table class="w-full min-w-[740px] text-left text-xs">
+                        <thead>
+                            <tr class="border-b border-slate-100 bg-slate-50/70 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                <th class="px-5 py-3">Order &amp; Date</th>
+                                <th class="px-4 py-3">Product</th>
+                                <th class="px-4 py-3">Qty &amp; Method</th>
+                                <th class="px-4 py-3">Total / Paid / Due</th>
+                                <th class="px-4 py-3">Status</th>
+                                <th class="px-5 py-3 text-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            @foreach ($studentProducts as $prodPurchase)
+                                @php
+                                    $prod = $prodPurchase->product;
+                                    $pBadge = match ($prodPurchase->payment_status) {
+                                        'paid' => 'bg-emerald-50 text-emerald-700',
+                                        'partial' => 'bg-amber-50 text-amber-700',
+                                        default => 'bg-rose-50 text-rose-600',
+                                    };
+                                @endphp
+                                <tr class="hover:bg-slate-50/70">
+                                    <td class="px-5 py-3.5 whitespace-nowrap">
+                                        <span class="rounded bg-purple-50 px-2 py-0.5 font-bold text-[#3b2670]">#{{ $prodPurchase->order_code }}</span>
+                                        <div class="mt-1 text-slate-400">{{ $prodPurchase->purchased_at?->format('d M Y, h:i A') }}</div>
+                                    </td>
+                                    <td class="px-4 py-3.5">
+                                        <div class="flex items-center gap-2.5">
+                                            @if ($prod && $prod->primaryImageUrl())
+                                                <img src="{{ $prod->primaryImageUrl() }}" alt="{{ $prod->title }}" class="h-9 w-9 shrink-0 rounded-lg border border-slate-200 object-cover">
+                                            @endif
+                                            <div>
+                                                <div class="font-bold text-slate-900">{{ $prod?->title ?? 'Deleted Product' }}</div>
+                                                <div class="text-slate-500">{{ $prod?->category?->name ?? 'Product' }}</div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="px-4 py-3.5 whitespace-nowrap">
+                                        <span class="font-bold text-slate-800">{{ $prodPurchase->quantity }} pcs</span>
+                                        <span class="ml-1 uppercase text-slate-500">• {{ $prodPurchase->payment_method }}</span>
+                                    </td>
+                                    <td class="px-4 py-3.5 whitespace-nowrap">
+                                        <span class="font-bold text-slate-900">৳{{ number_format($prodPurchase->total_amount) }}</span>
+                                        <span class="text-emerald-700"> (Paid: ৳{{ number_format($prodPurchase->paid_amount) }})</span>
+                                        @if ($prodPurchase->due_amount > 0)
+                                            <div class="font-bold text-rose-600">Due: ৳{{ number_format($prodPurchase->due_amount) }}</div>
+                                        @endif
+                                    </td>
+                                    <td class="px-4 py-3.5 whitespace-nowrap">
+                                        <span class="inline-flex rounded px-2 py-0.5 font-bold {{ $pBadge }}">
+                                            {{ ucfirst($prodPurchase->payment_status) }}
+                                        </span>
+                                    </td>
+                                    <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                                        @if ($prod)
+                                            <a href="{{ route('admin.products.show', $prod) }}" class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-semibold text-slate-700 hover:border-[#3b2670]/40 hover:text-[#3b2670]">
+                                                <i data-lucide="eye" class="h-3.5 w-3.5"></i>
+                                                <span>Product</span>
+                                            </a>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @else
+                <p class="px-6 py-6 text-center text-xs text-slate-500">No products purchased by this student yet.</p>
+            @endif
+        </div>
+
         <!-- Payment & Tuition History Section -->
         <div class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs">
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">

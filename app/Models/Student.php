@@ -124,6 +124,16 @@ class Student extends Authenticatable
     }
 
     /**
+     * Physical / academy products purchased by this student.
+     *
+     * @return HasMany<ProductPurchase, $this>
+     */
+    public function productPurchases(): HasMany
+    {
+        return $this->hasMany(ProductPurchase::class, 'student_id');
+    }
+
+    /**
      * Get the public profile image URL, if present.
      */
     public function profileImageUrl(): ?string

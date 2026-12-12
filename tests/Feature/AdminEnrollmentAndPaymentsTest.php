@@ -8,6 +8,8 @@ use App\Models\Admin;
 use App\Models\Batch;
 use App\Models\Course;
 use App\Models\Enrollment;
+use App\Models\Product;
+use App\Models\ProductPurchase;
 use App\Models\Student;
 use App\Models\StudentPayment;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -226,12 +228,39 @@ it('displays payment history and due payments accurately and updates dashboard K
         ->assertSee('data-pay-enrollment', false)
         ->assertDontSee('#ENR-26201');
 
-    // Admin Dashboard Overview renders live counts & recent records
+    $dashProduct = Product::query()->create([
+        'title' => 'Z Academy Batch Hoodie',
+        'slug' => 'z-academy-batch-hoodie',
+        'regular_price' => 950,
+        'sale_price' => 750,
+        'stock' => 14,
+        'status' => ClassStatus::Active->value,
+    ]);
+
+    ProductPurchase::query()->create([
+        'order_code' => 'PRD-26901',
+        'product_id' => $dashProduct->id,
+        'student_id' => $data['paidStudent']->id,
+        'quantity' => 1,
+        'unit_price' => 750,
+        'discount_amount' => 0,
+        'total_amount' => 750,
+        'paid_amount' => 750,
+        'due_amount' => 0,
+        'payment_method' => 'cash',
+        'payment_status' => 'paid',
+        'purchased_at' => now(),
+    ]);
+
+    // Admin Dashboard Overview renders live counts & recent records across all modules
     $this->actingAs($admin, 'admin')
         ->get(route('admin.dashboard'))
         ->assertOk()
         ->assertSee('#INV-2026-2001')
         ->assertSee('Tariqul Islam')
         ->assertSee('Farhana Yasmin')
-        ->assertSee('SSC Math Master Batch');
+        ->assertSee('SSC Math Master Batch')
+        ->assertSee('Z Academy Batch Hoodie')
+        ->assertSee('#PRD-26901')
+        ->assertSee('14 pcs');
 });

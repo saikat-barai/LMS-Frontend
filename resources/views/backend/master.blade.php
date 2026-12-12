@@ -239,12 +239,24 @@
                             </span>
                         </a>
 
-                        <a href="#" class="sidebar-nav-link">
+                        <a href="{{ route('admin.products.index') }}" class="sidebar-nav-link {{ request()->routeIs('admin.products.*') ? 'is-active' : '' }}">
                             <span class="flex items-center gap-2.5">
                                 <i data-lucide="shopping-bag" class="h-4 w-4"></i>
                                 <span>Products</span>
                             </span>
-                            <span class="rounded bg-white/10 px-1.5 py-0.5 text-[11px] font-semibold text-slate-300">06</span>
+                            <span class="rounded bg-white/10 px-1.5 py-0.5 text-[11px] font-semibold text-slate-300">
+                                {{ \Illuminate\Support\Facades\Schema::hasTable('products') ? str_pad((string) \App\Models\Product::count(), 2, '0', STR_PAD_LEFT) : '00' }}
+                            </span>
+                        </a>
+
+                        <a href="{{ route('admin.product-categories.index') }}" class="sidebar-nav-link {{ request()->routeIs('admin.product-categories.*') ? 'is-active' : '' }}">
+                            <span class="flex items-center gap-2.5">
+                                <i data-lucide="tags" class="h-4 w-4"></i>
+                                <span>Product Categories</span>
+                            </span>
+                            <span class="rounded bg-white/10 px-1.5 py-0.5 text-[11px] font-semibold text-slate-300">
+                                {{ \Illuminate\Support\Facades\Schema::hasTable('product_categories') ? str_pad((string) \App\Models\ProductCategory::count(), 2, '0', STR_PAD_LEFT) : '00' }}
+                            </span>
                         </a>
                     </nav>
                 </div>
@@ -323,16 +335,18 @@
                     </div>
 
                     <!-- Standard Professional Search Bar -->
-                    <div class="relative hidden max-w-md flex-1 md:block">
+                    <form action="{{ route('admin.students.index') }}" method="GET" class="relative hidden max-w-md flex-1 md:block">
                         <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
                             <i data-lucide="search" class="h-4 w-4"></i>
                         </span>
                         <input
                             type="search"
-                            placeholder="Search students, phone, invoices, or courses..."
+                            name="search"
+                            value="{{ request()->routeIs('admin.students.*') ? request('search') : '' }}"
+                            placeholder="Search students, phone, ID, or batch..."
                             class="w-full rounded-xl border border-slate-200 bg-slate-50/80 py-2 pl-10 pr-4 text-xs font-medium text-slate-800 placeholder:text-slate-400 transition-colors focus:border-[#6d28d9] focus:bg-white sm:text-sm"
                         >
-                    </div>
+                    </form>
                 </div>
 
                 <!-- Right: Website Link, Notification Bell, & Rounded Profile Avatar -->

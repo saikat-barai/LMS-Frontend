@@ -197,6 +197,7 @@ class StudentsController extends Controller
             'enrollments.payments',
             'payments' => fn ($q) => $q->latest('paid_at'),
             'payments.course',
+            'productPurchases' => fn ($q) => $q->with('product.category')->latest('purchased_at'),
         ]);
 
         foreach ($student->enrollments as $enrollment) {

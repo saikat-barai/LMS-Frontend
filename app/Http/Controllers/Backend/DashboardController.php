@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Backend;
 
+use App\Enums\AdminRole;
 use App\Enums\AdminStatus;
 use App\Enums\ClassStatus;
 use App\Http\Controllers\Controller;
@@ -9,6 +10,8 @@ use App\Models\Admin;
 use App\Models\Batch;
 use App\Models\Course;
 use App\Models\Enrollment;
+use App\Models\Product;
+use App\Models\ProductPurchase;
 use App\Models\Student;
 use App\Models\StudentPayment;
 use Illuminate\Http\RedirectResponse;
@@ -123,6 +126,38 @@ class DashboardController extends Controller
             ? Enrollment::query()->count()
             : 0;
 
+        $activeInstructorsCount = Schema::hasTable('admins')
+            ? Admin::query()
+                ->where('role', AdminRole::Teacher)
+                ->where('status', AdminStatus::Active)
+                ->count()
+            : 0;
+
+        $activeProductsCount = Schema::hasTable('products')
+            ? Product::query()->where('status', ClassStatus::Active)->count()
+            : 0;
+
+        $totalProductStock = Schema::hasTable('products')
+            ? (int) Product::query()->sum('stock')
+            : 0;
+
+        $productSalesCount = Schema::hasTable('product_purchases')
+            ? (int) ProductPurchase::query()->sum('quantity')
+            : 0;
+
+        $productSalesCollected = Schema::hasTable('product_purchases')
+            ? (int) ProductPurchase::query()->sum('paid_amount')
+            : 0;
+
+        $inventoryProducts = Schema::hasTable('products')
+            ? Product::query()
+                ->with('category')
+                ->orderBy('stock', 'asc')
+                ->orderBy('sort_order', 'asc')
+                ->limit(5)
+                ->get()
+            : collect();
+
         $recentPayments = Schema::hasTable('student_payments')
             ? StudentPayment::query()
                 ->with(['student', 'course'])
@@ -150,6 +185,14 @@ class DashboardController extends Controller
                 ->get()
             : collect();
 
+        $recentProductSales = Schema::hasTable('product_purchases')
+            ? ProductPurchase::query()
+                ->with(['product', 'student'])
+                ->latest('purchased_at')
+                ->limit(5)
+                ->get()
+            : collect();
+
         return view('backend.dashboard.index', [
             'totalStudents' => $totalStudents,
             'newStudentsThisMonth' => $newStudentsThisMonth,
@@ -161,9 +204,16 @@ class DashboardController extends Controller
             'dueEnrollmentsCount' => $dueEnrollmentsCount,
             'activeCoursesCount' => $activeCoursesCount,
             'totalEnrollmentsCount' => $totalEnrollmentsCount,
+            'activeInstructorsCount' => $activeInstructorsCount,
+            'activeProductsCount' => $activeProductsCount,
+            'totalProductStock' => $totalProductStock,
+            'productSalesCount' => $productSalesCount,
+            'productSalesCollected' => $productSalesCollected,
+            'inventoryProducts' => $inventoryProducts,
             'recentPayments' => $recentPayments,
             'topEnrolledCourses' => $topEnrolledCourses,
             'recentStudents' => $recentStudents,
+            'recentProductSales' => $recentProductSales,
         ]);
     }
 

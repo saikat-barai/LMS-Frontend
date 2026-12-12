@@ -9,6 +9,8 @@ use App\Http\Controllers\Backend\EnrollmentsController;
 use App\Http\Controllers\Backend\InstructorsController;
 use App\Http\Controllers\Backend\PaymentsController;
 use App\Http\Controllers\Backend\PolicyPagesController;
+use App\Http\Controllers\Backend\ProductCategoriesController;
+use App\Http\Controllers\Backend\ProductsController;
 use App\Http\Controllers\Backend\StudentsController;
 use App\Http\Controllers\Backend\SubjectsController;
 use Illuminate\Support\Facades\Route;
@@ -101,6 +103,25 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::controller(PaymentsController::class)->group(function () {
             Route::get('/payments', 'index')->name('payments.index');
             Route::get('/due-payments', 'duePayments')->name('due-payments.index');
+        });
+
+        Route::controller(ProductCategoriesController::class)->prefix('product-categories')->name('product-categories.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->name('store');
+            Route::put('/{productCategory}', 'update')->name('update');
+            Route::delete('/{productCategory}', 'destroy')->name('destroy');
+        });
+
+        Route::controller(ProductsController::class)->prefix('products')->name('products.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/create', 'create')->name('create');
+            Route::post('/', 'store')->name('store');
+            Route::get('/{product}', 'show')->name('show');
+            Route::get('/{product}/edit', 'edit')->name('edit');
+            Route::put('/{product}', 'update')->name('update');
+            Route::delete('/{product}', 'destroy')->name('destroy');
+            Route::post('/{product}/purchase', 'purchase')->name('purchase');
+            Route::delete('/{product}/purchases/{purchase}', 'destroyPurchase')->name('purchases.destroy');
         });
     });
 });
