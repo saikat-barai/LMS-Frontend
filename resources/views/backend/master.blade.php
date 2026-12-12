@@ -4,7 +4,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@yield('title', 'Admin Dashboard - Z Academy')</title>
+    <title>@yield('title', 'Admin Dashboard - ' . \App\Models\Setting::getValue('site_name', 'Zihad Academy'))</title>
+    @if (\App\Models\Setting::faviconUrl())
+        <link rel="icon" type="image/webp" href="{{ \App\Models\Setting::faviconUrl() }}">
+    @endif
 
     <!-- Google Fonts: Manrope & Outfit -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -59,8 +62,8 @@
                 <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-2.5">
                     <div class="rounded-lg bg-white px-2.5 py-1 shadow-xs">
                         <img
-                            src="{{ asset('assets/frontend/images/Z Academy Glossy Purple Logo.png') }}"
-                            alt="Z Academy"
+                            src="{{ \App\Models\Setting::logoUrl() }}"
+                            alt="{{ \App\Models\Setting::getValue('site_name', 'Zihad Academy') }}"
                             width="105"
                             height="34"
                             class="admin-logo-img h-7 w-auto object-contain"
@@ -294,14 +297,14 @@
                             </span>
                         </a>
 
-                        <a href="#" class="sidebar-nav-link">
+                        <a href="{{ route('admin.profile.edit') }}" class="sidebar-nav-link {{ request()->routeIs('admin.profile.*') ? 'is-active' : '' }}">
                             <span class="flex items-center gap-2.5">
-                                <i data-lucide="bell" class="h-4 w-4"></i>
-                                <span>Notifications</span>
+                                <i data-lucide="user-cog" class="h-4 w-4"></i>
+                                <span>My Profile</span>
                             </span>
                         </a>
 
-                        <a href="#" class="sidebar-nav-link">
+                        <a href="{{ route('admin.settings.index') }}" class="sidebar-nav-link {{ request()->routeIs('admin.settings.*') ? 'is-active' : '' }}">
                             <span class="flex items-center gap-2.5">
                                 <i data-lucide="settings" class="h-4 w-4"></i>
                                 <span>Settings</span>
@@ -423,11 +426,11 @@
                             </div>
 
                             <div class="py-1">
-                                <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-[#f4f0ff] hover:text-[#3b2670]">
+                                <a href="{{ route('admin.profile.edit') }}" class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-[#f4f0ff] hover:text-[#3b2670]">
                                     <i data-lucide="user" class="h-3.5 w-3.5"></i>
                                     <span>Admin Profile</span>
                                 </a>
-                                <a href="#" class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-[#f4f0ff] hover:text-[#3b2670]">
+                                <a href="{{ route('admin.settings.index') }}" class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-[#f4f0ff] hover:text-[#3b2670]">
                                     <i data-lucide="settings" class="h-3.5 w-3.5"></i>
                                     <span>Settings</span>
                                 </a>

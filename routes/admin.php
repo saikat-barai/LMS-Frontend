@@ -12,6 +12,8 @@ use App\Http\Controllers\Backend\PaymentsController;
 use App\Http\Controllers\Backend\PolicyPagesController;
 use App\Http\Controllers\Backend\ProductCategoriesController;
 use App\Http\Controllers\Backend\ProductsController;
+use App\Http\Controllers\Backend\ProfileController;
+use App\Http\Controllers\Backend\SettingsController;
 use App\Http\Controllers\Backend\SlidersController;
 use App\Http\Controllers\Backend\StudentsController;
 use App\Http\Controllers\Backend\SubjectsController;
@@ -140,6 +142,17 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::put('/{slider}', 'update')->name('update');
             Route::patch('/{slider}/status', 'updateStatus')->name('status');
             Route::delete('/{slider}', 'destroy')->name('destroy');
+        });
+
+        Route::controller(ProfileController::class)->prefix('profile')->name('profile.')->group(function () {
+            Route::get('/', 'edit')->name('edit');
+            Route::put('/', 'update')->name('update');
+            Route::put('/password', 'updatePassword')->name('password');
+        });
+
+        Route::controller(SettingsController::class)->prefix('settings')->name('settings.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::put('/', 'update')->name('update');
         });
     });
 });

@@ -4,8 +4,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@yield('title', 'Zihad Academy - Modern Online Learning Platform')</title>
-    <meta name="description" content="Zihad Academy is a modern online learning platform with interactive live classes, smart notes, model tests, and guidance from expert mentors.">
+@php
+    $siteSettings = \App\Models\Setting::allMap();
+    $siteLogoUrl = \App\Models\Setting::logoUrl();
+    $siteFaviconUrl = \App\Models\Setting::faviconUrl();
+@endphp
+    <title>@yield('title', $siteSettings['site_name'] . ' - ' . $siteSettings['site_tagline'])</title>
+    <meta name="description" content="{{ $siteSettings['site_description'] }}">
+    @if ($siteFaviconUrl)
+        <link rel="icon" type="image/webp" href="{{ $siteFaviconUrl }}">
+    @endif
 
     <!-- Google Fonts: Manrope & Outfit -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -71,7 +79,7 @@
             <div id="header-content" class="header-inner">
                 <!-- Logo -->
                 <a href="{{ route('home') }}" class="header-logo">
-                    <img src="{{ asset('assets/frontend/images/Z Academy Glossy Purple Logo.png') }}?v=2" alt="Zihad Academy" width="122" height="40" class="header-logo-img h-9 w-auto object-contain sm:h-10 lg:h-11">
+                    <img src="{{ $siteLogoUrl }}" alt="{{ $siteSettings['site_name'] }}" width="122" height="40" class="header-logo-img h-9 w-auto object-contain sm:h-10 lg:h-11">
                 </a>
 
                 <!-- Desktop Navigation -->
@@ -150,23 +158,23 @@
                 <div>
                     <a href="{{ route('home') }}" class="inline-flex items-center">
                         <div class="inline-flex items-center rounded-xl bg-white px-3 py-1.5 shadow-sm ring-1 ring-white/20 transition-transform duration-200 hover:scale-[1.02]">
-                            <img src="{{ asset('assets/frontend/images/Z Academy Glossy Purple Logo.png') }}?v=2" alt="Zihad Academy" width="130" height="42" class="h-9 w-auto object-contain sm:h-10">
+                            <img src="{{ $siteLogoUrl }}" alt="{{ $siteSettings['site_name'] }}" width="130" height="42" class="h-9 w-auto object-contain sm:h-10">
                         </div>
                     </a>
                     <p class="mt-3.5 max-w-xs text-[0.95rem] leading-relaxed text-slate-300/90">
-                        Zihad Academy is a modern online learning platform with interactive live classes, smart notes, model exams, and expert mentors.
+                        {{ $siteSettings['site_description'] }}
                     </p>
                     <div class="mt-5 flex items-center gap-3">
-                        <a href="#" aria-label="Facebook" class="grid h-10 w-10 place-items-center rounded-full border border-white/20 bg-white/5 text-slate-100 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#2563eb] hover:bg-[#2563eb] hover:text-white">
+                        <a href="{{ $siteSettings['facebook_url'] ?: '#' }}" @if ($siteSettings['facebook_url']) target="_blank" rel="noopener noreferrer" @endif aria-label="Facebook" class="grid h-10 w-10 place-items-center rounded-full border border-white/20 bg-white/5 text-slate-100 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#2563eb] hover:bg-[#2563eb] hover:text-white">
                             <i class="ph-fill ph-facebook-logo text-[1.3rem] leading-none"></i>
                         </a>
-                        <a href="#" aria-label="YouTube" class="grid h-10 w-10 place-items-center rounded-full border border-white/20 bg-white/5 text-slate-100 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#ef4444] hover:bg-[#ef4444] hover:text-white">
+                        <a href="{{ $siteSettings['youtube_url'] ?: '#' }}" @if ($siteSettings['youtube_url']) target="_blank" rel="noopener noreferrer" @endif aria-label="YouTube" class="grid h-10 w-10 place-items-center rounded-full border border-white/20 bg-white/5 text-slate-100 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#ef4444] hover:bg-[#ef4444] hover:text-white">
                             <i class="ph-fill ph-youtube-logo text-[1.3rem] leading-none"></i>
                         </a>
-                        <a href="#" aria-label="Instagram" class="grid h-10 w-10 place-items-center rounded-full border border-white/20 bg-white/5 text-slate-100 transition-all duration-200 hover:-translate-y-0.5 hover:border-pink-500 hover:bg-pink-600 hover:text-white">
+                        <a href="{{ $siteSettings['instagram_url'] ?: '#' }}" @if ($siteSettings['instagram_url']) target="_blank" rel="noopener noreferrer" @endif aria-label="Instagram" class="grid h-10 w-10 place-items-center rounded-full border border-white/20 bg-white/5 text-slate-100 transition-all duration-200 hover:-translate-y-0.5 hover:border-pink-500 hover:bg-pink-600 hover:text-white">
                             <i class="ph-fill ph-instagram-logo text-[1.3rem] leading-none"></i>
                         </a>
-                        <a href="#" aria-label="LinkedIn" class="grid h-10 w-10 place-items-center rounded-full border border-white/20 bg-white/5 text-slate-100 transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-500 hover:bg-sky-600 hover:text-white">
+                        <a href="{{ $siteSettings['linkedin_url'] ?: '#' }}" @if ($siteSettings['linkedin_url']) target="_blank" rel="noopener noreferrer" @endif aria-label="LinkedIn" class="grid h-10 w-10 place-items-center rounded-full border border-white/20 bg-white/5 text-slate-100 transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-500 hover:bg-sky-600 hover:text-white">
                             <i class="ph-fill ph-linkedin-logo text-[1.3rem] leading-none"></i>
                         </a>
                     </div>
@@ -208,25 +216,33 @@
                 <div>
                     <h4 class="font-display text-base font-semibold tracking-wide text-white sm:text-[1.05rem]">Contact Us</h4>
                     <ul class="mt-4 space-y-3 text-[0.95rem] text-slate-300/90">
-                        <li class="flex items-start gap-2.5">
-                            <i data-lucide="phone" class="mt-1 h-4 w-4 shrink-0 text-[#c4b5fd]"></i>
-                            <a href="tel:+8801700000000" class="transition-colors hover:text-white">+880 1700-000000 (10 AM – 10 PM)</a>
-                        </li>
-                        <li class="flex items-start gap-2.5">
-                            <i data-lucide="mail" class="mt-1 h-4 w-4 shrink-0 text-[#c4b5fd]"></i>
-                            <a href="mailto:support@zihadacademy.com" class="transition-colors hover:text-white">support@zihadacademy.com</a>
-                        </li>
-                        <li class="flex items-start gap-2.5">
-                            <i data-lucide="map-pin" class="mt-1 h-4 w-4 shrink-0 text-[#c4b5fd]"></i>
-                            <span>House 14, Road 07, Dhanmondi, Dhaka-1205, Bangladesh</span>
-                        </li>
+                        @if ($siteSettings['support_phone'])
+                            <li class="flex items-start gap-2.5">
+                                <i data-lucide="phone" class="mt-1 h-4 w-4 shrink-0 text-[#c4b5fd]"></i>
+                                <a href="tel:{{ preg_replace('/[^+\d]/', '', $siteSettings['support_phone']) }}" class="transition-colors hover:text-white">
+                                    {{ $siteSettings['support_phone'] }}@if ($siteSettings['support_hours']) ({{ $siteSettings['support_hours'] }})@endif
+                                </a>
+                            </li>
+                        @endif
+                        @if ($siteSettings['support_email'])
+                            <li class="flex items-start gap-2.5">
+                                <i data-lucide="mail" class="mt-1 h-4 w-4 shrink-0 text-[#c4b5fd]"></i>
+                                <a href="mailto:{{ $siteSettings['support_email'] }}" class="transition-colors hover:text-white">{{ $siteSettings['support_email'] }}</a>
+                            </li>
+                        @endif
+                        @if ($siteSettings['office_address'])
+                            <li class="flex items-start gap-2.5">
+                                <i data-lucide="map-pin" class="mt-1 h-4 w-4 shrink-0 text-[#c4b5fd]"></i>
+                                <span>{{ $siteSettings['office_address'] }}</span>
+                            </li>
+                        @endif
                     </ul>
                 </div>
             </div>
 
             <!-- Bottom Copyright Bar -->
             <div class="mt-8 border-t border-white/10 pt-6 text-center">
-                <p class="text-xs text-slate-300/80 sm:text-sm">© {{ date('Y') }} Zihad - Academy. All rights reserved.</p>
+                <p class="text-xs text-slate-300/80 sm:text-sm">© {{ date('Y') }} {{ $siteSettings['footer_copyright'] ?: ($siteSettings['site_name'] . '. All rights reserved.') }}</p>
             </div>
         </div>
     </footer>
