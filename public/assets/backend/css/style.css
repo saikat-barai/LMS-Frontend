@@ -277,3 +277,117 @@ select {
   animation: toastProgress 4000ms linear forwards;
 }
 
+/* ==================== FLATPICKR Z ACADEMY PURPLE THEME ==================== */
+.flatpickr-calendar {
+  z-index: 9999 !important;
+  font-family: var(--font-sans) !important;
+  border-radius: 1rem !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: 0 22px 45px -12px rgba(59, 38, 112, 0.22), 0 8px 18px -6px rgba(15, 23, 42, 0.08) !important;
+  overflow: hidden;
+  background: #ffffff !important;
+}
+
+.flatpickr-calendar::before,
+.flatpickr-calendar::after {
+  display: none !important;
+}
+
+.flatpickr-months {
+  background: linear-gradient(135deg, #241447 0%, #3b2670 60%, #5b21b6 100%) !important;
+  padding: 0.45rem 0.25rem !important;
+}
+
+.flatpickr-months .flatpickr-month,
+.flatpickr-current-month .flatpickr-monthDropdown-months,
+.flatpickr-current-month input.cur-year {
+  color: #ffffff !important;
+  fill: #ffffff !important;
+  font-family: var(--font-display) !important;
+  font-weight: 700 !important;
+}
+
+.flatpickr-current-month .flatpickr-monthDropdown-months option {
+  color: #0f172a !important;
+  background: #ffffff !important;
+}
+
+.flatpickr-months .flatpickr-prev-month,
+.flatpickr-months .flatpickr-next-month {
+  color: #ffffff !important;
+  fill: #ffffff !important;
+  padding: 0.5rem 0.65rem !important;
+  border-radius: 0.5rem;
+}
+
+.flatpickr-months .flatpickr-prev-month svg,
+.flatpickr-months .flatpickr-next-month svg {
+  fill: #ffffff !important;
+}
+
+.flatpickr-months .flatpickr-prev-month:hover,
+.flatpickr-months .flatpickr-next-month:hover {
+  background: rgba(255, 255, 255, 0.14) !important;
+}
+
+span.flatpickr-weekday {
+  color: #64748b !important;
+  font-weight: 700 !important;
+  font-size: 0.7rem !important;
+}
+
+.flatpickr-day {
+  border-radius: 0.625rem !important;
+  font-weight: 600 !important;
+  color: #1e293b !important;
+}
+
+.flatpickr-day.today {
+  border-color: #3b2670 !important;
+  background: #f4f0ff !important;
+  color: #3b2670 !important;
+}
+
+.flatpickr-day:hover,
+.flatpickr-day:focus {
+  background: #f4f0ff !important;
+  border-color: #ddd6fe !important;
+  color: #3b2670 !important;
+}
+
+.flatpickr-day.selected,
+.flatpickr-day.selected:hover,
+.flatpickr-monthSelect-month.selected,
+.flatpickr-monthSelect-month.selected:hover {
+  background: #3b2670 !important;
+  border-color: #3b2670 !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  box-shadow: 0 6px 14px -4px rgba(59, 38, 112, 0.45) !important;
+}
+
+.flatpickr-monthSelect-months {
+  padding: 0.65rem !important;
+  gap: 0.35rem;
+}
+
+.flatpickr-monthSelect-month {
+  border-radius: 0.65rem !important;
+  font-weight: 600 !important;
+  font-size: 0.8rem !important;
+  color: #334155 !important;
+  padding: 0.55rem 0.25rem !important;
+  transition: all 150ms ease !important;
+}
+
+.flatpickr-monthSelect-month:hover {
+  background: #f4f0ff !important;
+  color: #3b2670 !important;
+}
+
+.flatpickr-monthSelect-month.today {
+  border: 1px solid rgba(59, 38, 112, 0.35) !important;
+  background: #f9f7ff !important;
+  color: #3b2670 !important;
+}
+

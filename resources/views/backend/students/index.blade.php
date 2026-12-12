@@ -122,6 +122,8 @@
                                 $enrollmentOptions = $student->enrollments->map(fn ($enr) => [
                                     'id' => $enr->id,
                                     'title' => $enr->course?->title ?? 'Course',
+                                    'billing_type' => $enr->billing_type ?? 'one_time',
+                                    'monthly_fee' => $enr->effectiveMonthlyPayable(),
                                     'due' => $enr->due_amount,
                                 ])->values()->all();
 
@@ -280,6 +282,11 @@
                                                         <span class="truncate" title="{{ $enr->course->title }}">
                                                             {{ $enr->course->title }}
                                                         </span>
+                                                        @if ($enr->isMonthly())
+                                                            <span class="shrink-0 rounded bg-amber-100 px-1 py-0.5 text-[9px] font-bold text-amber-800">
+                                                                /mo
+                                                            </span>
+                                                        @endif
                                                     </span>
                                                 @endif
                                             @endforeach

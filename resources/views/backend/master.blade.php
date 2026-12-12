@@ -33,6 +33,10 @@
         }
     </script>
 
+    <!-- Flatpickr Calendar CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/plugins/monthSelect/style.css">
+
     <!-- Backend Custom CSS -->
     <link rel="stylesheet" href="{{ asset('assets/backend/css/style.css') }}?v={{ filemtime(public_path('assets/backend/css/style.css')) }}">
 
@@ -391,6 +395,10 @@
 
     <!-- Reusable Global Toaster -->
     @include('backend.partials.toast')
+
+    <!-- Flatpickr Calendar JS -->
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/plugins/monthSelect/index.js"></script>
 
     <!-- Backend Main JS -->
     <script src="{{ asset('assets/backend/js/app.js') }}?v={{ filemtime(public_path('assets/backend/js/app.js')) }}"></script>

@@ -96,6 +96,8 @@ class CoursesController extends Controller
             $course = Course::query()->create([
                 'type' => $validated['type'],
                 'delivery_mode' => $validated['delivery_mode'],
+                'billing_type' => $validated['billing_type'] ?? 'one_time',
+                'duration_label' => $this->cleanNullableText($validated['duration_label'] ?? null),
                 'class_id' => (int) $validated['class_id'],
                 'batch_id' => (int) $validated['batch_id'],
                 'title' => $title,
@@ -153,6 +155,8 @@ class CoursesController extends Controller
             $course->update([
                 'type' => $validated['type'],
                 'delivery_mode' => $validated['delivery_mode'],
+                'billing_type' => $validated['billing_type'] ?? 'one_time',
+                'duration_label' => $this->cleanNullableText($validated['duration_label'] ?? null),
                 'class_id' => (int) $validated['class_id'],
                 'batch_id' => (int) $validated['batch_id'],
                 'title' => $title,
@@ -198,6 +202,8 @@ class CoursesController extends Controller
         return $request->validate([
             'type' => ['required', Rule::in(['single', 'combo'])],
             'delivery_mode' => ['required', Rule::in(['online', 'offline'])],
+            'billing_type' => ['nullable', Rule::in(['one_time', 'monthly'])],
+            'duration_label' => ['nullable', 'string', 'max:80'],
             'title' => ['required', 'string', 'max:255'],
             'class_id' => ['required', 'integer', 'exists:classes,id'],
             'batch_id' => ['required', 'integer', 'exists:batches,id'],

@@ -1141,6 +1141,33 @@ document.addEventListener('DOMContentLoaded', () => {
         salePriceInput?.addEventListener('input', syncPricingPreview);
         syncPricingPreview();
 
+        // Billing Type Live Label & Suffix Updater
+        const billingTypeInputs = document.querySelectorAll('input[name="billing_type"]');
+        const regularPriceLabel = document.getElementById('course-regular-price-label');
+        const salePriceLabel = document.getElementById('course-sale-price-label');
+        const liveBillingSuffix = document.getElementById('live-preview-billing-suffix');
+
+        const syncBillingTypeUI = () => {
+            const checkedBilling = document.querySelector('input[name="billing_type"]:checked');
+            const isMonthly = checkedBilling && checkedBilling.value === 'monthly';
+            if (regularPriceLabel) {
+                regularPriceLabel.textContent = isMonthly ? 'Monthly Regular Fee (৳)' : 'Regular Price (৳)';
+            }
+            if (salePriceLabel) {
+                salePriceLabel.textContent = isMonthly ? 'Monthly Offer Fee (৳)' : 'Offer / Sale Price (৳)';
+            }
+            if (liveBillingSuffix) {
+                liveBillingSuffix.classList.toggle('hidden', !isMonthly);
+            }
+        };
+
+        if (billingTypeInputs.length > 0) {
+            billingTypeInputs.forEach((radio) => {
+                radio.addEventListener('change', syncBillingTypeUI);
+            });
+            syncBillingTypeUI();
+        }
+
         // Thumbnail Upload Live Preview
         thumbInput?.addEventListener('change', (e) => {
             const file = e.target.files && e.target.files[0];
@@ -1615,6 +1642,45 @@ document.addEventListener('DOMContentLoaded', () => {
     const paymentStudentName = document.getElementById('payment-modal-student-name');
     const paymentEnrollmentSelect = document.getElementById('payment-modal-enrollment-select');
     const paymentAmountInput = document.getElementById('payment-modal-amount-input');
+    const paymentMonthInput = document.getElementById('payment-modal-month');
+
+    const monthlyLedgerModal = document.getElementById('student-monthly-ledger-modal');
+    const mlCourseTitle = document.getElementById('ml-course-title');
+    const mlStudentName = document.getElementById('ml-student-name');
+    const mlMonthlyFee = document.getElementById('ml-monthly-fee');
+    const mlSummaryPills = document.getElementById('ml-summary-pills');
+    const mlCalendarYear = document.getElementById('ml-calendar-year');
+    const mlPrevYearBtn = document.getElementById('ml-prev-year');
+    const mlNextYearBtn = document.getElementById('ml-next-year');
+    const mlCalendarGrid = document.getElementById('ml-calendar-grid');
+    const mlLedgerList = document.getElementById('ml-ledger-list');
+    const mlSelectedMonthLabel = document.getElementById('ml-selected-month-label');
+    const mlSelectedMonthStatus = document.getElementById('ml-selected-month-status');
+    const mlPaymentForm = document.getElementById('ml-payment-form');
+    const mlFormEnrollmentId = document.getElementById('ml-form-enrollment-id');
+    const mlFormPaymentMonth = document.getElementById('ml-form-payment-month');
+    const mlFormAmount = document.getElementById('ml-form-amount');
+    const mlPayBtnText = document.getElementById('ml-pay-btn-text');
+    const mlSkipForm = document.getElementById('ml-skip-form');
+    const mlSkipMonthInput = document.getElementById('ml-skip-month-input');
+    const mlSkipBtn = document.getElementById('ml-skip-btn');
+    const mlSkipBtnText = document.getElementById('ml-skip-btn-text');
+
+    const MONTH_NAMES = [
+        'January', 'February', 'March', 'April', 'May', 'June',
+        'July', 'August', 'September', 'October', 'November', 'December',
+    ];
+    const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+    let mlState = {
+        year: new Date().getFullYear(),
+        selectedYm: '',
+        enrolledYm: '',
+        currentYm: '',
+        monthlyFee: 0,
+        ledgerMap: {},
+        ledgerList: [],
+    };
 
     const setEnrollDropdownOpen = (isOpen) => {
         if (!enrollDropdownMenu) return;
@@ -1628,12 +1694,196 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const closeStudentModals = () => {
-        [enrollModal, paymentModal].forEach((modal) => {
+        [enrollModal, paymentModal, monthlyLedgerModal].forEach((modal) => {
             if (!modal) return;
             modal.classList.add('hidden');
             modal.classList.remove('flex');
         });
     };
+
+    const getMonthMeta = (ym) => {
+        if (mlState.ledgerMap[ym]) {
+            return mlState.ledgerMap[ym];
+        }
+        const [yrStr, moStr] = ym.split('-');
+        const moIdx = Math.max(0, Math.min(11, parseInt(moStr, 10) - 1));
+        const monthLabel = `${MONTH_NAMES[moIdx]} ${yrStr}`;
+        const shortLabel = `${MONTH_SHORT[moIdx]} ${yrStr}`;
+
+        if (mlState.enrolledYm && ym < mlState.enrolledYm) {
+            return { month: monthLabel, short_month: shortLabel, ym, fee: 0, paid: 0, due: 0, status: 'before_enroll' };
+        }
+        if (mlState.currentYm && ym > mlState.currentYm) {
+            return { month: monthLabel, short_month: shortLabel, ym, fee: mlState.monthlyFee, paid: 0, due: 0, status: 'upcoming' };
+        }
+        return { month: monthLabel, short_month: shortLabel, ym, fee: mlState.monthlyFee, paid: 0, due: mlState.monthlyFee, status: 'due' };
+    };
+
+    const selectLedgerMonth = (ym) => {
+        mlState.selectedYm = ym;
+        const meta = getMonthMeta(ym);
+
+        if (mlSelectedMonthLabel) {
+            mlSelectedMonthLabel.textContent = meta.month;
+        }
+        if (mlFormPaymentMonth) {
+            mlFormPaymentMonth.value = meta.month;
+        }
+        if (mlSkipMonthInput) {
+            mlSkipMonthInput.value = meta.month;
+        }
+        if (mlPayBtnText) {
+            mlPayBtnText.textContent = `Collect Fee for ${meta.month}`;
+        }
+        if (mlFormAmount) {
+            mlFormAmount.value = String(meta.due > 0 ? meta.due : (mlState.monthlyFee || ''));
+        }
+
+        if (mlSelectedMonthStatus) {
+            const statusStyles = {
+                paid: { text: 'Paid', cls: 'rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700 ring-1 ring-emerald-200' },
+                due: { text: `Due ৳${Number(meta.due).toLocaleString()}`, cls: 'rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-bold text-rose-700 ring-1 ring-rose-200' },
+                partial: { text: `Partial • Due ৳${Number(meta.due).toLocaleString()}`, cls: 'rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-bold text-amber-700 ring-1 ring-amber-200' },
+                skipped: { text: 'Off / Skipped', cls: 'rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-600 ring-1 ring-slate-200' },
+                upcoming: { text: 'Upcoming Month', cls: 'rounded-full bg-[#f4f0ff] px-2.5 py-0.5 text-xs font-bold text-[#3b2670]' },
+                before_enroll: { text: 'Pre-Enrollment', cls: 'rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-500' },
+            };
+            const st = statusStyles[meta.status] || statusStyles.due;
+            mlSelectedMonthStatus.textContent = st.text;
+            mlSelectedMonthStatus.className = st.cls;
+        }
+
+        if (mlSkipBtnText && mlSkipBtn) {
+            const isSkipped = meta.status === 'skipped';
+            mlSkipBtnText.textContent = isSkipped
+                ? `Restore ${meta.short_month} to Billing`
+                : `Mark ${meta.short_month} as Off / Skipped`;
+            mlSkipBtn.classList.toggle('bg-[#f4f0ff]', isSkipped);
+            mlSkipBtn.classList.toggle('text-[#3b2670]', isSkipped);
+            mlSkipBtn.classList.toggle('border-[#3b2670]/30', isSkipped);
+        }
+
+        renderMonthlyCalendarGrid();
+        renderMonthlyLedgerRows();
+    };
+
+    const renderMonthlyCalendarGrid = () => {
+        if (!mlCalendarGrid || !mlCalendarYear) return;
+        mlCalendarYear.textContent = String(mlState.year);
+        mlCalendarGrid.innerHTML = '';
+
+        for (let m = 0; m < 12; m++) {
+            const ym = `${mlState.year}-${String(m + 1).padStart(2, '0')}`;
+            const meta = getMonthMeta(ym);
+            const isSelected = ym === mlState.selectedYm;
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+
+            let palette = 'border-slate-200 bg-white text-slate-700 hover:border-[#3b2670]/40';
+            let badgeText = `৳${Number(mlState.monthlyFee).toLocaleString()}`;
+            let badgeCls = 'text-slate-400';
+
+            if (meta.status === 'paid') {
+                palette = 'border-emerald-200 bg-emerald-50/80 text-emerald-900 hover:border-emerald-400';
+                badgeText = `✓ ৳${Number(meta.paid).toLocaleString()}`;
+                badgeCls = 'text-emerald-700 font-bold';
+            } else if (meta.status === 'due') {
+                palette = 'border-rose-200 bg-rose-50/80 text-rose-900 hover:border-rose-400';
+                badgeText = `Due ৳${Number(meta.due).toLocaleString()}`;
+                badgeCls = 'text-rose-600 font-bold';
+            } else if (meta.status === 'partial') {
+                palette = 'border-amber-200 bg-amber-50/80 text-amber-900 hover:border-amber-400';
+                badgeText = `Due ৳${Number(meta.due).toLocaleString()}`;
+                badgeCls = 'text-amber-700 font-bold';
+            } else if (meta.status === 'skipped') {
+                palette = 'border-slate-200 bg-slate-100/90 text-slate-500 hover:border-slate-400';
+                badgeText = '⏸ Off';
+                badgeCls = 'text-slate-500 font-semibold';
+            } else if (meta.status === 'before_enroll') {
+                palette = 'border-slate-100 bg-slate-50/40 text-slate-400 hover:border-slate-300';
+                badgeText = '—';
+                badgeCls = 'text-slate-300';
+            }
+
+            const selectedRing = isSelected ? 'ring-2 ring-[#3b2670] ring-offset-1 shadow-sm' : '';
+            btn.className = `flex flex-col items-start rounded-xl border p-2.5 text-left transition ${palette} ${selectedRing}`;
+            btn.innerHTML = `
+                <span class="font-display text-xs font-bold">${MONTH_SHORT[m]}</span>
+                <span class="mt-1 text-[10px] ${badgeCls}">${badgeText}</span>
+            `;
+            btn.addEventListener('click', () => selectLedgerMonth(ym));
+            mlCalendarGrid.appendChild(btn);
+        }
+    };
+
+    const renderMonthlyLedgerRows = () => {
+        if (!mlLedgerList) return;
+        mlLedgerList.innerHTML = '';
+
+        if (mlState.ledgerList.length === 0) {
+            mlLedgerList.innerHTML = '<tr><td colspan="6" class="px-4 py-6 text-center text-xs text-slate-400">No monthly billing entries yet.</td></tr>';
+            return;
+        }
+
+        mlState.ledgerList.forEach((row) => {
+            const tr = document.createElement('tr');
+            const isSelected = row.ym === mlState.selectedYm;
+            tr.className = `transition ${isSelected ? 'bg-[#f4f0ff]/60' : 'hover:bg-slate-50/70'}`;
+
+            const statusBadgeMap = {
+                paid: '<span class="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">Paid</span>',
+                due: '<span class="inline-flex items-center rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-600">Due</span>',
+                partial: '<span class="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700">Partial</span>',
+                skipped: '<span class="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">Off / Skipped</span>',
+            };
+
+            tr.innerHTML = `
+                <td class="px-4 py-2.5 font-bold text-slate-800">${row.month}</td>
+                <td class="px-4 py-2.5 tabular-nums text-slate-600">৳${Number(row.fee || 0).toLocaleString()}</td>
+                <td class="px-4 py-2.5 font-bold tabular-nums text-emerald-700">৳${Number(row.paid || 0).toLocaleString()}</td>
+                <td class="px-4 py-2.5 font-bold tabular-nums ${row.due > 0 ? 'text-rose-600' : 'text-slate-400'}">৳${Number(row.due || 0).toLocaleString()}</td>
+                <td class="px-4 py-2.5">${statusBadgeMap[row.status] || statusBadgeMap.due}</td>
+                <td class="px-4 py-2.5 text-right">
+                    <button type="button" class="rounded-lg border border-[#3b2670]/25 bg-white px-2.5 py-1 text-[11px] font-bold text-[#3b2670] hover:bg-[#3b2670] hover:text-white">
+                        ${isSelected ? 'Selected' : (row.due > 0 ? 'Pay / Skip' : 'Select')}
+                    </button>
+                </td>
+            `;
+
+            tr.querySelector('button')?.addEventListener('click', () => {
+                const yr = parseInt(String(row.ym).split('-')[0], 10);
+                if (!Number.isNaN(yr)) {
+                    mlState.year = yr;
+                }
+                selectLedgerMonth(row.ym);
+            });
+
+            mlLedgerList.appendChild(tr);
+        });
+    };
+
+    if (mlPrevYearBtn) {
+        mlPrevYearBtn.addEventListener('click', () => {
+            mlState.year -= 1;
+            renderMonthlyCalendarGrid();
+        });
+    }
+
+    if (mlNextYearBtn) {
+        mlNextYearBtn.addEventListener('click', () => {
+            mlState.year += 1;
+            renderMonthlyCalendarGrid();
+        });
+    }
+
+    if (monthlyLedgerModal) {
+        monthlyLedgerModal.addEventListener('click', (e) => {
+            if (e.target === monthlyLedgerModal) {
+                closeStudentModals();
+            }
+        });
+    }
 
     const updateEnrollModalTotalFee = () => {
         if (!enrollModal || !enrollTotalFeeBadge) return;
@@ -1722,8 +1972,11 @@ document.addEventListener('DOMContentLoaded', () => {
         paymentEnrollmentSelect.addEventListener('change', () => {
             const selectedOpt = paymentEnrollmentSelect.options[paymentEnrollmentSelect.selectedIndex];
             const due = parseInt(selectedOpt?.getAttribute('data-due') || '0', 10) || 0;
+            const monthlyFee = parseInt(selectedOpt?.getAttribute('data-monthly-fee') || '0', 10) || 0;
             if (due > 0) {
                 paymentAmountInput.value = String(due);
+            } else if (monthlyFee > 0) {
+                paymentAmountInput.value = String(monthlyFee);
             }
         });
     }
@@ -1782,12 +2035,88 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
+        const mlBtn = e.target.closest('[data-open-monthly-ledger]');
+        if (mlBtn && monthlyLedgerModal) {
+            const studentName = mlBtn.getAttribute('data-student-name') || 'Student';
+            const courseTitle = mlBtn.getAttribute('data-course-title') || 'Monthly Course';
+            const enrollmentId = mlBtn.getAttribute('data-enrollment-id') || '';
+            const monthlyFee = parseInt(mlBtn.getAttribute('data-monthly-fee') || '0', 10) || 0;
+            const enrolledYm = mlBtn.getAttribute('data-enrolled-ym') || '';
+            const currentYm = mlBtn.getAttribute('data-current-ym') || '';
+            const paymentUrl = mlBtn.getAttribute('data-payment-url') || '#';
+            const skipUrl = mlBtn.getAttribute('data-skip-url') || '#';
+
+            let ledger = [];
+            try {
+                ledger = JSON.parse(mlBtn.getAttribute('data-ledger') || '[]');
+            } catch (err) {
+                ledger = [];
+            }
+
+            const ledgerMap = {};
+            let paidCount = 0;
+            let dueCount = 0;
+            let dueTotal = 0;
+            let skippedCount = 0;
+
+            ledger.forEach((row) => {
+                if (row.ym) ledgerMap[row.ym] = row;
+                if (row.status === 'paid') paidCount += 1;
+                if (row.status === 'due' || row.status === 'partial') {
+                    dueCount += 1;
+                    dueTotal += Number(row.due || 0);
+                }
+                if (row.status === 'skipped') skippedCount += 1;
+            });
+
+            const firstDue = ledger.find((r) => r.status === 'due' || r.status === 'partial');
+            const defaultYm = firstDue?.ym || currentYm || (ledger[0]?.ym) || `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
+            const defaultYear = parseInt(defaultYm.split('-')[0], 10) || new Date().getFullYear();
+
+            mlState = {
+                year: defaultYear,
+                selectedYm: defaultYm,
+                enrolledYm,
+                currentYm,
+                monthlyFee,
+                ledgerMap,
+                ledgerList: ledger,
+            };
+
+            if (mlCourseTitle) mlCourseTitle.textContent = courseTitle;
+            if (mlStudentName) mlStudentName.textContent = studentName;
+            if (mlMonthlyFee) mlMonthlyFee.textContent = `৳${monthlyFee.toLocaleString()}/mo`;
+            if (mlPaymentForm) {
+                mlPaymentForm.reset();
+                mlPaymentForm.setAttribute('action', paymentUrl);
+            }
+            if (mlFormEnrollmentId) mlFormEnrollmentId.value = enrollmentId;
+            if (mlSkipForm) mlSkipForm.setAttribute('action', skipUrl);
+
+            if (mlSummaryPills) {
+                mlSummaryPills.innerHTML = `
+                    <span class="rounded-md bg-emerald-50 px-2.5 py-1 text-emerald-700 ring-1 ring-emerald-200/70">${paidCount} Paid</span>
+                    <span class="rounded-md ${dueCount > 0 ? 'bg-rose-50 text-rose-700 ring-1 ring-rose-200/70' : 'bg-emerald-50 text-emerald-700'} px-2.5 py-1">${dueCount} Due (৳${dueTotal.toLocaleString()})</span>
+                    <span class="rounded-md bg-slate-100 px-2.5 py-1 text-slate-600">${skippedCount} Off</span>
+                `;
+            }
+
+            selectLedgerMonth(defaultYm);
+            monthlyLedgerModal.classList.remove('hidden');
+            monthlyLedgerModal.classList.add('flex');
+            if (typeof lucide !== 'undefined') {
+                lucide.createIcons();
+            }
+            return;
+        }
+
         const payBtn = e.target.closest('[data-open-quick-payment], [data-pay-enrollment]');
         if (payBtn && paymentModal && paymentForm) {
             const paymentUrl = payBtn.getAttribute('data-payment-url') || '#';
             const studentName = payBtn.getAttribute('data-student-name') || 'Student';
             const preselectedId = payBtn.getAttribute('data-selected-enrollment') || '';
             const suggestedAmount = payBtn.getAttribute('data-suggested-amount') || '';
+            const suggestedMonth = payBtn.getAttribute('data-suggested-month') || '';
             let enrollments = [];
             try {
                 enrollments = JSON.parse(payBtn.getAttribute('data-enrollments') || '[]');
@@ -1807,10 +2136,21 @@ document.addEventListener('DOMContentLoaded', () => {
                     const option = document.createElement('option');
                     option.value = String(enr.id);
                     const due = Number(enr.due || 0);
+                    const monthlyFee = Number(enr.monthly_fee || 0);
+                    const isMonthly = enr.billing_type === 'monthly';
                     option.setAttribute('data-due', String(due));
-                    option.textContent = due > 0
-                        ? `${enr.title} (Due: ৳${due.toLocaleString()})`
-                        : `${enr.title} (Settled)`;
+                    option.setAttribute('data-monthly-fee', String(isMonthly ? monthlyFee : 0));
+
+                    if (isMonthly) {
+                        option.textContent = due > 0
+                            ? `${enr.title} • Monthly ৳${monthlyFee.toLocaleString()}/mo (Due: ৳${due.toLocaleString()})`
+                            : `${enr.title} • Monthly ৳${monthlyFee.toLocaleString()}/mo`;
+                    } else {
+                        option.textContent = due > 0
+                            ? `${enr.title} (Due: ৳${due.toLocaleString()})`
+                            : `${enr.title} (Settled)`;
+                    }
+
                     if (preselectedId && String(enr.id) === String(preselectedId)) {
                         option.selected = true;
                     }
@@ -1822,10 +2162,28 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (suggestedAmount) {
                     paymentAmountInput.value = suggestedAmount;
                 } else if (enrollments.length > 0) {
-                    const firstDue = enrollments.find((item) => Number(item.due || 0) > 0);
-                    if (firstDue && paymentEnrollmentSelect) {
-                        paymentEnrollmentSelect.value = String(firstDue.id);
-                        paymentAmountInput.value = String(firstDue.due);
+                    const firstPriority = enrollments.find((item) => Number(item.due || 0) > 0)
+                        || enrollments.find((item) => item.billing_type === 'monthly');
+                    if (firstPriority && paymentEnrollmentSelect) {
+                        paymentEnrollmentSelect.value = String(firstPriority.id);
+                        const defaultAmt = Number(firstPriority.due || 0) > 0
+                            ? firstPriority.due
+                            : (firstPriority.monthly_fee || '');
+                        if (defaultAmt) {
+                            paymentAmountInput.value = String(defaultAmt);
+                        }
+                    }
+                }
+            }
+
+            if (paymentMonthInput) {
+                const targetMonth = suggestedMonth || paymentMonthInput.defaultValue || '';
+                if (targetMonth) {
+                    paymentMonthInput.value = targetMonth;
+                    if (paymentMonthInput._flatpickr) {
+                        setTimeout(() => {
+                            paymentMonthInput._flatpickr.setDate(targetMonth, true);
+                        }, 15);
                     }
                 }
             }
@@ -1876,4 +2234,61 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         });
     }
+
+    // 14. Themed Flatpickr Calendar & Month Picker (Z Academy Purple Theme)
+    const initThemedFlatpickr = () => {
+        if (typeof flatpickr === 'undefined') return;
+
+        document.querySelectorAll('[data-flatpickr="month"]').forEach((input) => {
+            if (input._flatpickr) return;
+
+            const plugins = [];
+            if (typeof monthSelectPlugin !== 'undefined') {
+                plugins.push(new monthSelectPlugin({
+                    shorthand: false,
+                    dateFormat: 'F Y',
+                    altFormat: 'F Y',
+                    theme: 'light',
+                }));
+            }
+
+            flatpickr(input, {
+                plugins,
+                defaultDate: input.value || new Date(),
+                disableMobile: true,
+                allowInput: false,
+            });
+        });
+
+        document.querySelectorAll('[data-flatpickr="date"]').forEach((input) => {
+            if (input._flatpickr) return;
+
+            flatpickr(input, {
+                dateFormat: 'Y-m-d',
+                altInput: true,
+                altFormat: 'd M Y',
+                altInputClass: 'admin-input h-11 w-full cursor-pointer rounded-xl border border-slate-200 bg-slate-50/50 pl-3.5 pr-10 text-sm text-slate-900 placeholder:text-slate-400',
+                defaultDate: input.value || null,
+                maxDate: 'today',
+                disableMobile: true,
+                allowInput: false,
+            });
+        });
+    };
+
+    initThemedFlatpickr();
+
+    // Sync Flatpickr month pickers whenever modal forms reset
+    [enrollForm, paymentForm].forEach((form) => {
+        if (!form) return;
+        form.addEventListener('reset', () => {
+            setTimeout(() => {
+                form.querySelectorAll('[data-flatpickr="month"]').forEach((input) => {
+                    if (input._flatpickr) {
+                        input._flatpickr.setDate(input.defaultValue || new Date(), true);
+                    }
+                });
+            }, 0);
+        });
+    });
 });

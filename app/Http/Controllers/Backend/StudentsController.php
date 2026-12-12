@@ -149,7 +149,9 @@ class StudentsController extends Controller
                         'enrollment_code' => Enrollment::generateCode(),
                         'student_id' => $student->id,
                         'course_id' => $course->id,
+                        'billing_type' => $course->billing_type ?? 'one_time',
                         'course_fee' => $fee,
+                        'monthly_fee' => $course->isMonthly() ? $fee : 0,
                         'discount_amount' => 0,
                         'payable_amount' => $fee,
                         'paid_amount' => $allocate,
@@ -171,6 +173,8 @@ class StudentsController extends Controller
                             'status' => 'paid',
                             'paid_at' => now(),
                         ]);
+
+                        $enrollment->syncPaymentTotals();
                     }
                 }
             }
@@ -190,9 +194,16 @@ class StudentsController extends Controller
             'batch',
             'enrollments.course.academicClass',
             'enrollments.course.batch',
+            'enrollments.payments',
             'payments' => fn ($q) => $q->latest('paid_at'),
             'payments.course',
         ]);
+
+        foreach ($student->enrollments as $enrollment) {
+            if ($enrollment->isMonthly()) {
+                $enrollment->syncPaymentTotals();
+            }
+        }
 
         $enrolledCourseIds = $student->enrollments->pluck('course_id')->all();
 
@@ -201,11 +212,19 @@ class StudentsController extends Controller
             ->reject(fn (Course $course): bool => in_array($course->id, $enrolledCourseIds, true))
             ->values();
 
+        $totalPayable = $student->enrollments->sum(function (Enrollment $enrollment): int {
+            if ($enrollment->isMonthly()) {
+                return (int) $enrollment->paid_amount + (int) $enrollment->due_amount;
+            }
+
+            return (int) $enrollment->payable_amount;
+        });
+
         return view('backend.students.show', [
             'student' => $student,
             'courses' => $activeCourses,
             'availableCourses' => $availableCourses,
-            'totalPayable' => $student->enrollments->sum('payable_amount'),
+            'totalPayable' => $totalPayable,
             'totalPaid' => $student->payments->where('status', 'paid')->sum('amount'),
             'totalDue' => $student->enrollments->sum('due_amount'),
         ]);
@@ -343,7 +362,9 @@ class StudentsController extends Controller
                     'enrollment_code' => Enrollment::generateCode(),
                     'student_id' => $student->id,
                     'course_id' => $course->id,
+                    'billing_type' => $course->billing_type ?? 'one_time',
                     'course_fee' => $fee,
+                    'monthly_fee' => $course->isMonthly() ? $fee : 0,
                     'discount_amount' => $discountForCourse,
                     'payable_amount' => $payable,
                     'paid_amount' => $paidForCourse,
@@ -367,6 +388,8 @@ class StudentsController extends Controller
                         'notes' => $this->cleanNullable($validated['notes'] ?? null),
                         'paid_at' => now(),
                     ]);
+
+                    $enrollment->syncPaymentTotals();
                 }
 
                 $enrolledCount++;
@@ -387,6 +410,56 @@ class StudentsController extends Controller
         $enrollment->delete();
 
         return back()->with('success', 'Course enrollment removed.');
+    }
+
+    public function toggleSkipMonth(Request $request, Student $student, Enrollment $enrollment): RedirectResponse
+    {
+        abort_unless($enrollment->student_id === $student->id, 404);
+
+        if (! $enrollment->isMonthly()) {
+            return back()->with('warning', 'Month skip is only applicable to recurring monthly courses.');
+        }
+
+        $validated = $request->validate([
+            'month' => ['required', 'string', 'max:60'],
+        ]);
+
+        $monthLabel = $this->formatPaymentMonth($validated['month']);
+        $skipped = $enrollment->skippedMonths();
+
+        if (in_array($monthLabel, $skipped, true)) {
+            $skipped = array_values(array_filter(
+                $skipped,
+                fn (string $item): bool => $item !== $monthLabel
+            ));
+            $message = "{$monthLabel} restored to active monthly billing.";
+        } else {
+            $skipped[] = $monthLabel;
+            $skipped = array_values(array_unique($skipped));
+            $message = "{$monthLabel} marked as Off / Skipped (No fee charged).";
+        }
+
+        DB::transaction(function () use ($enrollment, $skipped): void {
+            $enrollment->update(['skipped_months' => $skipped]);
+            $enrollment->syncPaymentTotals();
+        });
+
+        return back()->with('success', $message);
+    }
+
+    public function destroyPayment(Student $student, StudentPayment $payment): RedirectResponse
+    {
+        abort_unless($payment->student_id === $student->id, 404);
+
+        $invoiceNo = $payment->invoice_no;
+
+        DB::transaction(function () use ($payment): void {
+            $enrollment = $payment->enrollment;
+            $payment->delete();
+            $enrollment?->syncPaymentTotals();
+        });
+
+        return back()->with('success', "Payment #{$invoiceNo} deleted and balances updated.");
     }
 
     public function recordPayment(Request $request, Student $student): RedirectResponse

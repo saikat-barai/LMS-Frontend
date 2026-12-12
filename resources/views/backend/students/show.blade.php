@@ -9,6 +9,8 @@
         $enrollmentOptions = $student->enrollments->map(fn ($enr) => [
             'id' => $enr->id,
             'title' => $enr->course?->title ?? 'Course',
+            'billing_type' => $enr->billing_type ?? 'one_time',
+            'monthly_fee' => $enr->effectiveMonthlyPayable(),
             'due' => $enr->due_amount,
         ])->values()->all();
         $paidCount = $student->payments->where('status', 'paid')->count();
@@ -375,6 +377,12 @@
                     </thead>
                     <tbody class="divide-y divide-slate-100">
                         @forelse ($student->enrollments as $enrollment)
+                            @php
+                                $monthlyLedger = $enrollment->isMonthly() ? $enrollment->monthlyLedger() : [];
+                                $dueMonths = collect($monthlyLedger)->whereIn('status', ['due', 'partial'])->values();
+                                $paidMonthsCount = collect($monthlyLedger)->where('status', 'paid')->count();
+                                $skippedMonthsCount = collect($monthlyLedger)->where('status', 'skipped')->count();
+                            @endphp
                             <tr class="admin-table-row transition-colors">
                                 <td class="py-4 pl-6 pr-3 align-middle">
                                     <div class="flex items-center gap-3.5">
@@ -395,6 +403,14 @@
                                                 <span class="rounded bg-[#3b2670] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
                                                     {{ $enrollment->course?->isCombo() ? 'Combo' : 'Course' }}
                                                 </span>
+                                                <span class="rounded px-1.5 py-0.5 text-[10px] font-bold {{ $enrollment->isMonthly() ? 'bg-amber-50 text-amber-700 ring-1 ring-amber-200/70' : 'bg-emerald-50 text-emerald-700' }}">
+                                                    {{ $enrollment->isMonthly() ? 'Monthly' : 'Full Package' }}
+                                                </span>
+                                                @if ($enrollment->course?->duration_label)
+                                                    <span class="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">
+                                                        {{ $enrollment->course->duration_label }}
+                                                    </span>
+                                                @endif
                                                 <span class="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-bold tracking-wide text-slate-600">
                                                     #{{ $enrollment->enrollment_code }}
                                                 </span>
@@ -409,35 +425,56 @@
                                                 @endif
                                                 • Enrolled {{ $enrollment->enrolled_at?->format('d M Y') }}
                                             </div>
+                                            @if ($enrollment->isMonthly())
+                                                <div class="mt-1 text-[11px] font-semibold text-slate-600">
+                                                    <span class="text-emerald-700">{{ $paidMonthsCount }} Paid</span>
+                                                    •
+                                                    <span class="{{ $dueMonths->isNotEmpty() ? 'text-rose-600' : 'text-emerald-700' }}">
+                                                        {{ $dueMonths->count() }} Due
+                                                    </span>
+                                                    @if ($skippedMonthsCount > 0)
+                                                        • <span class="text-slate-500">{{ $skippedMonthsCount }} Off</span>
+                                                    @endif
+                                                </div>
+                                            @endif
                                         </div>
                                     </div>
                                 </td>
 
                                 <td class="px-4 py-4 align-middle whitespace-nowrap">
                                     <div class="text-sm font-bold tabular-nums text-slate-900">
-                                        ৳{{ number_format($enrollment->payable_amount) }}
+                                        ৳{{ number_format($enrollment->isMonthly() ? $enrollment->effectiveMonthlyPayable() : $enrollment->payable_amount) }}
+                                        @if ($enrollment->isMonthly())
+                                            <span class="text-xs font-semibold text-slate-500">/mo</span>
+                                        @endif
                                     </div>
                                     @if ($enrollment->discount_amount > 0)
                                         <div class="mt-0.5 text-[11px] font-medium text-emerald-600">
                                             Fee ৳{{ number_format($enrollment->course_fee) }} - ৳{{ number_format($enrollment->discount_amount) }} disc.
                                         </div>
                                     @else
-                                        <div class="mt-0.5 text-[11px] text-slate-400">Net Payable</div>
+                                        <div class="mt-0.5 text-[11px] text-slate-400">
+                                            {{ $enrollment->isMonthly() ? 'Monthly Tuition' : 'Net Payable' }}
+                                        </div>
                                     @endif
                                 </td>
 
                                 <td class="px-4 py-4 align-middle whitespace-nowrap">
                                     <div class="space-y-1 text-xs">
                                         <div class="font-bold tabular-nums text-emerald-700">
-                                            Paid: ৳{{ number_format($enrollment->paid_amount) }}
+                                            {{ $enrollment->isMonthly() ? 'Total Paid:' : 'Paid:' }} ৳{{ number_format($enrollment->paid_amount) }}
                                         </div>
                                         @if ($enrollment->due_amount > 0)
                                             <span class="inline-flex items-center rounded-md bg-rose-50 px-2 py-0.5 text-[11px] font-bold text-rose-600 ring-1 ring-rose-200/70">
-                                                Due: ৳{{ number_format($enrollment->due_amount) }}
+                                                @if ($enrollment->isMonthly() && isset($dueMonths) && $dueMonths->isNotEmpty())
+                                                    Due ({{ $dueMonths->count() }}m): ৳{{ number_format($enrollment->due_amount) }}
+                                                @else
+                                                    Due: ৳{{ number_format($enrollment->due_amount) }}
+                                                @endif
                                             </span>
                                         @else
                                             <span class="inline-flex items-center rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
-                                                Fully Settled
+                                                {{ $enrollment->isMonthly() ? 'All Active Months Paid' : 'Fully Settled' }}
                                             </span>
                                         @endif
                                     </div>
@@ -464,7 +501,25 @@
 
                                 <td class="py-4 pl-3 pr-6 text-right align-middle whitespace-nowrap">
                                     <div class="inline-flex items-center justify-end gap-1.5">
-                                        @if ($enrollment->due_amount > 0)
+                                        @if ($enrollment->isMonthly())
+                                            <button
+                                                type="button"
+                                                data-open-monthly-ledger
+                                                data-student-name="{{ $student->name }}"
+                                                data-course-title="{{ $enrollment->course?->title ?? 'Monthly Course' }}"
+                                                data-enrollment-id="{{ $enrollment->id }}"
+                                                data-monthly-fee="{{ $enrollment->effectiveMonthlyPayable() }}"
+                                                data-enrolled-ym="{{ ($enrollment->enrolled_at ?? now())->format('Y-m') }}"
+                                                data-current-ym="{{ now()->format('Y-m') }}"
+                                                data-payment-url="{{ route('admin.students.payments.store', $student) }}"
+                                                data-skip-url="{{ route('admin.students.enrollments.toggle-skip-month', [$student, $enrollment]) }}"
+                                                data-ledger='@json($monthlyLedger)'
+                                                class="inline-flex h-8 items-center gap-1.5 rounded-lg bg-emerald-50 px-3 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200 transition hover:bg-emerald-600 hover:text-white"
+                                            >
+                                                <i data-lucide="calendar-days" class="h-3.5 w-3.5"></i>
+                                                <span>Collect Monthly</span>
+                                            </button>
+                                        @elseif ($enrollment->due_amount > 0)
                                             <button
                                                 type="button"
                                                 data-pay-enrollment
@@ -473,6 +528,7 @@
                                                 data-enrollments='@json($enrollmentOptions)'
                                                 data-selected-enrollment="{{ $enrollment->id }}"
                                                 data-suggested-amount="{{ $enrollment->due_amount }}"
+                                                data-suggested-month="{{ now()->format('F Y') }}"
                                                 class="inline-flex h-8 items-center gap-1.5 rounded-lg bg-emerald-50 px-3 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200 transition hover:bg-emerald-600 hover:text-white"
                                             >
                                                 <i data-lucide="banknote" class="h-3.5 w-3.5"></i>
@@ -513,12 +569,18 @@
             <!-- Mobile Enrolled Cards -->
             <div class="space-y-3 p-4 md:hidden">
                 @forelse ($student->enrollments as $enrollment)
+                    @php
+                        $mobileLedger = $enrollment->isMonthly() ? $enrollment->monthlyLedger() : [];
+                    @endphp
                     <div class="rounded-xl border border-slate-200/80 bg-slate-50/40 p-4">
                         <div class="flex items-start justify-between gap-2">
                             <div>
                                 <div class="flex flex-wrap items-center gap-1.5">
                                     <span class="rounded bg-[#3b2670] px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">
                                         {{ $enrollment->course?->isCombo() ? 'Combo' : 'Course' }}
+                                    </span>
+                                    <span class="rounded px-1.5 py-0.5 text-[10px] font-bold {{ $enrollment->isMonthly() ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700' }}">
+                                        {{ $enrollment->isMonthly() ? 'Monthly' : 'Full Package' }}
                                     </span>
                                     <span class="text-[11px] font-bold text-slate-500">#{{ $enrollment->enrollment_code }}</span>
                                 </div>
@@ -533,7 +595,7 @@
 
                         <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/70 pt-3 text-xs">
                             <div class="space-x-2">
-                                <span class="font-bold text-slate-800">Fee: ৳{{ number_format($enrollment->payable_amount) }}</span>
+                                <span class="font-bold text-slate-800">Fee: ৳{{ number_format($enrollment->isMonthly() ? $enrollment->effectiveMonthlyPayable() : $enrollment->payable_amount) }}{{ $enrollment->isMonthly() ? '/mo' : '' }}</span>
                                 <span class="font-bold text-emerald-700">Paid: ৳{{ number_format($enrollment->paid_amount) }}</span>
                                 @if ($enrollment->due_amount > 0)
                                     <span class="font-bold text-rose-600">Due: ৳{{ number_format($enrollment->due_amount) }}</span>
@@ -541,7 +603,24 @@
                             </div>
 
                             <div class="flex items-center gap-1.5">
-                                @if ($enrollment->due_amount > 0)
+                                @if ($enrollment->isMonthly())
+                                    <button
+                                        type="button"
+                                        data-open-monthly-ledger
+                                        data-student-name="{{ $student->name }}"
+                                        data-course-title="{{ $enrollment->course?->title ?? 'Monthly Course' }}"
+                                        data-enrollment-id="{{ $enrollment->id }}"
+                                        data-monthly-fee="{{ $enrollment->effectiveMonthlyPayable() }}"
+                                        data-enrolled-ym="{{ ($enrollment->enrolled_at ?? now())->format('Y-m') }}"
+                                        data-current-ym="{{ now()->format('Y-m') }}"
+                                        data-payment-url="{{ route('admin.students.payments.store', $student) }}"
+                                        data-skip-url="{{ route('admin.students.enrollments.toggle-skip-month', [$student, $enrollment]) }}"
+                                        data-ledger='@json($mobileLedger)'
+                                        class="inline-flex h-8 items-center gap-1 rounded-lg bg-emerald-600 px-2.5 text-xs font-semibold text-white"
+                                    >
+                                        Collect Monthly
+                                    </button>
+                                @elseif ($enrollment->due_amount > 0)
                                     <button
                                         type="button"
                                         data-pay-enrollment
@@ -605,7 +684,8 @@
                             <th class="px-4 py-3.5 whitespace-nowrap">Month / Label</th>
                             <th class="px-4 py-3.5 whitespace-nowrap">Method &amp; Date</th>
                             <th class="px-4 py-3.5 whitespace-nowrap">Amount</th>
-                            <th class="py-3.5 pl-3 pr-6 text-right whitespace-nowrap">Status</th>
+                            <th class="px-4 py-3.5 whitespace-nowrap">Status</th>
+                            <th class="py-3.5 pl-3 pr-6 text-right whitespace-nowrap">Action</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
@@ -643,16 +723,34 @@
                                 <td class="px-4 py-4 align-middle whitespace-nowrap font-display text-sm font-bold tabular-nums text-emerald-700">
                                     ৳{{ number_format($payment->amount) }}
                                 </td>
-                                <td class="py-4 pl-3 pr-6 text-right align-middle whitespace-nowrap">
+                                <td class="px-4 py-4 align-middle whitespace-nowrap">
                                     <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200/80">
                                         <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
                                         {{ ucfirst($payment->status) }}
                                     </span>
                                 </td>
+                                <td class="py-4 pl-3 pr-6 text-right align-middle whitespace-nowrap">
+                                    <form
+                                        action="{{ route('admin.students.payments.destroy', [$student, $payment]) }}"
+                                        method="POST"
+                                        class="inline-block"
+                                        onsubmit="return confirm('Delete payment #{{ $payment->invoice_no }}? Student balances will be recalculated automatically.');"
+                                    >
+                                        @csrf
+                                        @method('DELETE')
+                                        <button
+                                            type="submit"
+                                            title="Delete Mistaken Payment"
+                                            class="grid h-8 w-8 place-items-center rounded-lg border border-slate-200 text-slate-500 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+                                        >
+                                            <i data-lucide="trash-2" class="h-4 w-4"></i>
+                                        </button>
+                                    </form>
+                                </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="px-6 py-12 text-center text-xs text-slate-500">
+                                <td colspan="7" class="px-6 py-12 text-center text-xs text-slate-500">
                                     No payment transactions recorded yet.
                                 </td>
                             </tr>
@@ -677,8 +775,17 @@
                             {{ $payment->course?->title ?? 'General Tuition Payment' }}
                         </div>
                         <div class="mt-1 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-                            <span>{{ $payment->payment_month ?: 'General' }} • {{ strtoupper($payment->payment_method) }}</span>
-                            <span>{{ $payment->paid_at?->format('d M Y') }}</span>
+                            <span>{{ $payment->payment_month ?: 'General' }} • {{ strtoupper($payment->payment_method) }} • {{ $payment->paid_at?->format('d M Y') }}</span>
+                            <form
+                                action="{{ route('admin.students.payments.destroy', [$student, $payment]) }}"
+                                method="POST"
+                                class="inline-block"
+                                onsubmit="return confirm('Delete payment #{{ $payment->invoice_no }}?');"
+                            >
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="font-semibold text-rose-600 hover:underline">Delete</button>
+                            </form>
                         </div>
                     </div>
                 @empty

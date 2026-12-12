@@ -120,13 +120,20 @@
                     <label for="student_dob" class="mb-1.5 block text-xs font-bold text-slate-700">
                         Date of Birth
                     </label>
-                    <input
-                        id="student_dob"
-                        type="date"
-                        name="date_of_birth"
-                        value="{{ old('date_of_birth', $student?->date_of_birth?->format('Y-m-d')) }}"
-                        class="admin-input h-11 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 text-sm text-slate-900"
-                    >
+                    <div class="relative">
+                        <input
+                            id="student_dob"
+                            type="text"
+                            name="date_of_birth"
+                            data-flatpickr="date"
+                            value="{{ old('date_of_birth', $student?->date_of_birth?->format('Y-m-d')) }}"
+                            placeholder="Select date of birth"
+                            class="admin-input h-11 w-full cursor-pointer rounded-xl border border-slate-200 bg-slate-50/50 pl-3.5 pr-10 text-sm text-slate-900 placeholder:text-slate-400"
+                        >
+                        <span class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3.5 text-[#3b2670]">
+                            <i data-lucide="calendar" class="h-4 w-4"></i>
+                        </span>
+                    </div>
                     @error('date_of_birth')
                         <p class="mt-1 text-xs font-medium text-rose-600">{{ $message }}</p>
                     @enderror
@@ -318,6 +325,9 @@
                                             <span class="rounded bg-[#3b2670] px-1.5 py-0.5 text-[9px] font-bold uppercase text-white">
                                                 {{ $courseItem->isCombo() ? 'Combo' : 'Course' }}
                                             </span>
+                                            <span class="rounded px-1.5 py-0.5 text-[9px] font-bold {{ $courseItem->isMonthly() ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700' }}">
+                                                {{ $courseItem->isMonthly() ? 'Monthly' : 'Full Package' }}
+                                            </span>
                                             <span class="text-[10px] font-semibold text-slate-500">
                                                 {{ $courseItem->academicClass?->name }} • {{ $courseItem->batch?->name }}
                                             </span>
@@ -326,7 +336,7 @@
                                     </span>
                                 </span>
                                 <span class="shrink-0 font-display text-xs font-bold text-[#3b2670]">
-                                    ৳{{ number_format($courseItem->effectivePrice()) }}
+                                    ৳{{ number_format($courseItem->effectivePrice()) }}@if ($courseItem->isMonthly())<span class="text-[10px] font-semibold text-slate-500">/mo</span>@endif
                                 </span>
                             </label>
                         @endforeach
@@ -368,13 +378,21 @@
                             <label for="student_payment_month" class="mb-1 block text-xs font-bold text-slate-700">
                                 Payment Month
                             </label>
-                            <input
-                                id="student_payment_month"
-                                type="month"
-                                name="payment_month"
-                                value="{{ old('payment_month', now()->format('Y-m')) }}"
-                                class="admin-input h-10 w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3 text-sm font-medium text-slate-800"
-                            >
+                            <div class="relative">
+                                <input
+                                    id="student_payment_month"
+                                    type="text"
+                                    name="payment_month"
+                                    data-flatpickr="month"
+                                    value="{{ old('payment_month', now()->format('F Y')) }}"
+                                    placeholder="Select month &amp; year"
+                                    readonly
+                                    class="admin-input h-10 w-full cursor-pointer rounded-xl border border-slate-200 bg-slate-50/60 pl-3 pr-9 text-sm font-semibold text-slate-800"
+                                >
+                                <span class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-[#3b2670]">
+                                    <i data-lucide="calendar" class="h-4 w-4"></i>
+                                </span>
+                            </div>
                         </div>
                     </div>
                 @else

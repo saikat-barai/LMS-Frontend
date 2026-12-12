@@ -271,3 +271,201 @@ it('displays student 360 profile, updates details, enrolls extra courses, collec
 
     expect(Student::query()->find($student->id))->toBeNull();
 });
+
+it('supports monthly recurring coaching courses and tracks month-by-month payments', function () {
+    $admin = createStudentAdmin();
+    $data = createStudentAcademicData();
+
+    $monthlyCourse = Course::query()->create([
+        'type' => 'single',
+        'delivery_mode' => 'offline',
+        'billing_type' => 'monthly',
+        'duration_label' => '1 Year Coaching',
+        'class_id' => $data['academicClass']->id,
+        'batch_id' => $data['batch']->id,
+        'title' => 'SSC Physics Monthly Batch',
+        'slug' => 'ssc-physics-monthly-batch',
+        'regular_price' => 1200,
+        'sale_price' => 1000,
+        'sort_order' => 3,
+        'status' => ClassStatus::Active->value,
+    ]);
+
+    $student = Student::query()->create([
+        'student_code' => 'ZA-26020',
+        'name' => 'Tanvir Ahmed',
+        'phone' => '01722334455',
+        'gender' => 'male',
+        'class_id' => $data['academicClass']->id,
+        'batch_id' => $data['batch']->id,
+        'password' => 'secret123',
+        'status' => ClassStatus::Active->value,
+    ]);
+
+    $currentMonth = now()->format('Y-m');
+    $currentMonthLabel = now()->format('F Y');
+    $nextMonth = now()->addMonth()->format('Y-m');
+    $nextMonthLabel = now()->addMonth()->format('F Y');
+
+    // Enroll student into monthly course paying current month fee
+    $this->actingAs($admin, 'admin')
+        ->post(route('admin.students.enroll', $student), [
+            'course_ids' => [$monthlyCourse->id],
+            'discount_amount' => 0,
+            'paid_amount' => 1000,
+            'payment_method' => 'cash',
+            'payment_month' => $currentMonth,
+        ])
+        ->assertRedirect();
+
+    $enrollment = Enrollment::query()->where('student_id', $student->id)->first();
+    expect($enrollment)->not->toBeNull();
+    expect($enrollment->billing_type)->toBe('monthly');
+    expect($enrollment->monthly_fee)->toBe(1000);
+    expect($enrollment->paid_amount)->toBe(1000);
+    expect($enrollment->due_amount)->toBe(0);
+    expect($enrollment->payment_status)->toBe('paid');
+
+    // Collect next month tuition as recurring payment
+    $this->actingAs($admin, 'admin')
+        ->post(route('admin.students.payments.store', $student), [
+            'enrollment_id' => $enrollment->id,
+            'amount' => 1000,
+            'payment_method' => 'bkash',
+            'payment_month' => $nextMonth,
+        ])
+        ->assertRedirect();
+
+    $enrollment->refresh();
+    expect($enrollment->paid_amount)->toBe(2000);
+    expect($enrollment->due_amount)->toBe(0);
+    expect($enrollment->paidMonths())->toContain($currentMonthLabel, $nextMonthLabel);
+
+    $this->actingAs($admin, 'admin')
+        ->get(route('admin.students.show', $student))
+        ->assertOk()
+        ->assertSee('Monthly')
+        ->assertSee('1 Year Coaching')
+        ->assertSee($currentMonthLabel)
+        ->assertSee($nextMonthLabel)
+        ->assertSee('Collect Monthly');
+});
+
+it('tracks multi-month due amounts, toggles skipped months, and deletes mistaken payments cleanly', function () {
+    $admin = createStudentAdmin();
+    $data = createStudentAcademicData();
+
+    $monthlyCourse = Course::query()->create([
+        'type' => 'single',
+        'delivery_mode' => 'offline',
+        'billing_type' => 'monthly',
+        'duration_label' => 'Monthly Tuition',
+        'class_id' => $data['academicClass']->id,
+        'batch_id' => $data['batch']->id,
+        'title' => 'Higher Math Coaching',
+        'slug' => 'higher-math-coaching',
+        'regular_price' => 1000,
+        'sale_price' => null,
+        'sort_order' => 4,
+        'status' => ClassStatus::Active->value,
+    ]);
+
+    $student = Student::query()->create([
+        'student_code' => 'ZA-26030',
+        'name' => 'Mahmud Hasan',
+        'phone' => '01733445566',
+        'gender' => 'male',
+        'class_id' => $data['academicClass']->id,
+        'batch_id' => $data['batch']->id,
+        'password' => 'secret123',
+        'status' => ClassStatus::Active->value,
+    ]);
+
+    $twoMonthsAgo = now()->startOfMonth()->subMonths(2);
+    $skippedMonthLabel = now()->startOfMonth()->subMonth()->format('F Y');
+    $currentMonthLabel = now()->startOfMonth()->format('F Y');
+
+    $enrollment = Enrollment::query()->create([
+        'enrollment_code' => Enrollment::generateCode(),
+        'student_id' => $student->id,
+        'course_id' => $monthlyCourse->id,
+        'billing_type' => 'monthly',
+        'course_fee' => 1000,
+        'monthly_fee' => 1000,
+        'discount_amount' => 0,
+        'payable_amount' => 1000,
+        'paid_amount' => 0,
+        'due_amount' => 1000,
+        'payment_status' => 'due',
+        'status' => 'active',
+        'enrolled_at' => $twoMonthsAgo,
+    ]);
+
+    // Pay only the earliest month -> 2 remaining months due (2000)
+    $this->actingAs($admin, 'admin')
+        ->post(route('admin.students.payments.store', $student), [
+            'enrollment_id' => $enrollment->id,
+            'amount' => 1000,
+            'payment_method' => 'cash',
+            'payment_month' => $twoMonthsAgo->format('Y-m'),
+        ])
+        ->assertRedirect();
+
+    $enrollment->refresh();
+    expect($enrollment->paid_amount)->toBe(1000);
+    expect($enrollment->due_amount)->toBe(2000);
+    expect($enrollment->payment_status)->toBe('partial');
+
+    // Mark middle month as Skipped / Not Attended -> due drops from 2000 to 1000
+    $this->actingAs($admin, 'admin')
+        ->post(route('admin.students.enrollments.toggle-skip-month', [$student, $enrollment]), [
+            'month' => $skippedMonthLabel,
+        ])
+        ->assertRedirect();
+
+    $enrollment->refresh();
+    expect($enrollment->skippedMonths())->toContain($skippedMonthLabel);
+    expect($enrollment->due_amount)->toBe(1000);
+
+    // Record mistaken payment for current month (fully paid -> due drops to 0)
+    $this->actingAs($admin, 'admin')
+        ->post(route('admin.students.payments.store', $student), [
+            'enrollment_id' => $enrollment->id,
+            'amount' => 1000,
+            'payment_method' => 'bkash',
+            'payment_month' => $currentMonthLabel,
+        ])
+        ->assertRedirect();
+
+    $enrollment->refresh();
+    expect($enrollment->paid_amount)->toBe(2000);
+    expect($enrollment->due_amount)->toBe(0);
+    expect($enrollment->payment_status)->toBe('paid');
+
+    // Delete the mistaken payment -> balances recalculate back cleanly
+    $mistakenPayment = StudentPayment::query()
+        ->where('enrollment_id', $enrollment->id)
+        ->where('payment_month', $currentMonthLabel)
+        ->firstOrFail();
+
+    $this->actingAs($admin, 'admin')
+        ->delete(route('admin.students.payments.destroy', [$student, $mistakenPayment]))
+        ->assertRedirect();
+
+    $enrollment->refresh();
+    expect(StudentPayment::query()->find($mistakenPayment->id))->toBeNull();
+    expect($enrollment->paid_amount)->toBe(1000);
+    expect($enrollment->due_amount)->toBe(1000);
+    expect($enrollment->payment_status)->toBe('partial');
+
+    // Show page displays clean monthly summary and monthly ledger modal data
+    $this->actingAs($admin, 'admin')
+        ->get(route('admin.students.show', $student))
+        ->assertOk()
+        ->assertSee('1 Paid')
+        ->assertSee('1 Due')
+        ->assertSee('1 Off')
+        ->assertSee('Collect Monthly')
+        ->assertSee('Monthly Tuition Calendar')
+        ->assertSee('Month-by-Month Ledger List');
+});

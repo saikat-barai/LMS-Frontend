@@ -202,6 +202,17 @@
                                                 <span>{{ $item->batch->name }}</span>
                                             </span>
                                         @endif
+
+                                        <span class="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold {{ $item->isMonthly() ? 'bg-amber-50 text-amber-700 ring-1 ring-amber-200/70' : 'bg-emerald-50 text-emerald-700' }}">
+                                            <span>{{ $item->isMonthly() ? 'Monthly' : 'Full Package' }}</span>
+                                        </span>
+
+                                        @if ($item->duration_label)
+                                            <span class="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">
+                                                <i data-lucide="clock" class="h-3 w-3"></i>
+                                                <span>{{ $item->duration_label }}</span>
+                                            </span>
+                                        @endif
                                     </div>
                                 </div>
 
@@ -250,10 +261,13 @@
                                 <!-- Price & Savings Row -->
                                 <div class="mt-auto pt-5">
                                     <div class="flex items-center justify-between gap-3">
-                                        <div class="flex items-baseline gap-2">
+                                        <div class="flex items-baseline gap-1.5">
                                             <span class="font-display text-lg font-bold text-[#3b2670] sm:text-xl">
                                                 ৳{{ number_format($effective) }}
                                             </span>
+                                            @if ($item->isMonthly())
+                                                <span class="text-xs font-bold text-slate-500">/mo</span>
+                                            @endif
                                             @if ($savings > 0)
                                                 <span class="text-xs text-slate-400 line-through sm:text-sm">
                                                     ৳{{ number_format($regular) }}

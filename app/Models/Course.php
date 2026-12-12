@@ -18,6 +18,8 @@ class Course extends Model
     protected $fillable = [
         'type',
         'delivery_mode',
+        'billing_type',
+        'duration_label',
         'class_id',
         'batch_id',
         'title',
@@ -120,6 +122,30 @@ class Course extends Model
     public function isCombo(): bool
     {
         return $this->type === 'combo';
+    }
+
+    /**
+     * Determine whether this record uses monthly recurring tuition.
+     */
+    public function isMonthly(): bool
+    {
+        return $this->billing_type === 'monthly';
+    }
+
+    /**
+     * Price unit suffix for display (/mo or empty).
+     */
+    public function billingSuffix(): string
+    {
+        return $this->isMonthly() ? '/mo' : '';
+    }
+
+    /**
+     * Human-readable billing type label.
+     */
+    public function billingLabel(): string
+    {
+        return $this->isMonthly() ? 'Monthly Recurring' : 'One-Time Package';
     }
 
     /**

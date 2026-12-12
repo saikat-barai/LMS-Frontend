@@ -2,6 +2,8 @@
     $isEdit = isset($course) && $course !== null;
     $courseType = old('type', $isEdit ? ($course->type ?? 'single') : 'single');
     $deliveryMode = old('delivery_mode', $isEdit ? ($course->delivery_mode ?? 'online') : 'online');
+    $billingType = old('billing_type', $isEdit ? ($course->billing_type ?? 'one_time') : 'one_time');
+    $durationLabel = old('duration_label', $isEdit ? ($course->duration_label ?? '') : '');
     $selectedClassId = old('class_id', $isEdit ? $course->class_id : ($classes->first()->id ?? ''));
     $selectedBatchId = old('batch_id', $isEdit ? $course->batch_id : ($batches->first()->id ?? ''));
 
@@ -420,7 +422,7 @@
             </div>
         </div>
 
-        <!-- Card 3: Pricing -->
+        <!-- Card 3: Pricing & Billing Model -->
         <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs sm:p-6">
             <div class="flex items-center justify-between border-b border-slate-100 pb-4">
                 <div class="flex items-center gap-2.5">
@@ -428,8 +430,8 @@
                         <i data-lucide="banknote" class="h-4 w-4"></i>
                     </span>
                     <div>
-                        <h2 class="font-display text-base font-bold text-slate-900">Pricing</h2>
-                        <p class="text-xs text-slate-500">Set regular price and discounted offer price</p>
+                        <h2 class="font-display text-base font-bold text-slate-900">Pricing &amp; Billing Model</h2>
+                        <p class="text-xs text-slate-500">Choose One-Time full course fee or Monthly recurring coaching fee</p>
                     </div>
                 </div>
 
@@ -438,10 +440,41 @@
                 </span>
             </div>
 
-            <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <!-- Billing Type Selector -->
+            <div class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-slate-50/50 p-3.5 transition hover:border-[#3b2670]/40 has-[:checked]:border-[#3b2670] has-[:checked]:bg-[#f4f0ff]/60">
+                    <input
+                        type="radio"
+                        name="billing_type"
+                        value="one_time"
+                        {{ $billingType === 'one_time' ? 'checked' : '' }}
+                        class="mt-0.5 h-4 w-4 shrink-0 border-slate-300 text-[#3b2670] focus:ring-[#3b2670]"
+                    >
+                    <span>
+                        <span class="block text-xs font-bold text-slate-900">One-Time / Full Course Package</span>
+                        <span class="mt-0.5 block text-[11px] text-slate-500">Fixed price for entire course duration (supports partial due)</span>
+                    </span>
+                </label>
+
+                <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-slate-50/50 p-3.5 transition hover:border-[#3b2670]/40 has-[:checked]:border-[#3b2670] has-[:checked]:bg-[#f4f0ff]/60">
+                    <input
+                        type="radio"
+                        name="billing_type"
+                        value="monthly"
+                        {{ $billingType === 'monthly' ? 'checked' : '' }}
+                        class="mt-0.5 h-4 w-4 shrink-0 border-slate-300 text-[#3b2670] focus:ring-[#3b2670]"
+                    >
+                    <span>
+                        <span class="block text-xs font-bold text-slate-900">Monthly / Recurring Tuition</span>
+                        <span class="mt-0.5 block text-[11px] text-slate-500">Monthly coaching fee (৳/month) billed month by month</span>
+                    </span>
+                </label>
+            </div>
+
+            <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div>
                     <label for="course_regular_price" class="mb-1.5 block text-xs font-bold text-slate-700">
-                        Regular Price (৳) <span class="text-rose-500">*</span>
+                        <span id="course-regular-price-label">{{ $billingType === 'monthly' ? 'Monthly Regular Fee (৳)' : 'Regular Price (৳)' }}</span> <span class="text-rose-500">*</span>
                     </label>
                     <input
                         id="course_regular_price"
@@ -457,7 +490,7 @@
 
                 <div>
                     <label for="course_sale_price" class="mb-1.5 block text-xs font-bold text-slate-700">
-                        Offer / Sale Price (৳)
+                        <span id="course-sale-price-label">{{ $billingType === 'monthly' ? 'Monthly Offer Fee (৳)' : 'Offer / Sale Price (৳)' }}</span>
                     </label>
                     <input
                         id="course_sale_price"
@@ -467,6 +500,20 @@
                         value="{{ $salePrice }}"
                         placeholder="e.g., 1490 (Optional)"
                         class="admin-input h-11 w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 text-sm font-semibold text-[#3b2670]"
+                    >
+                </div>
+
+                <div>
+                    <label for="course_duration_label" class="mb-1.5 block text-xs font-bold text-slate-700">
+                        Course Duration
+                    </label>
+                    <input
+                        id="course_duration_label"
+                        name="duration_label"
+                        type="text"
+                        value="{{ $durationLabel }}"
+                        placeholder="e.g., 6 Months / 1 Year"
+                        class="admin-input h-11 w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 text-sm text-slate-900 placeholder:text-slate-400"
                     >
                 </div>
             </div>
@@ -528,6 +575,7 @@
                     <div class="mt-3 flex items-center justify-between border-t border-slate-100 pt-3">
                         <div class="flex items-baseline gap-1.5">
                             <span id="live-preview-sale-price" class="font-display text-base font-bold text-[#3b2670]">৳{{ number_format((int) ($salePrice !== '' && $salePrice !== null ? $salePrice : ($regularPrice ?: 0))) }}</span>
+                            <span id="live-preview-billing-suffix" class="{{ $billingType === 'monthly' ? '' : 'hidden' }} text-[11px] font-bold text-slate-500">/mo</span>
                             <span id="live-preview-regular-price" class="text-xs text-slate-400 line-through">৳{{ number_format((int) ($regularPrice ?: 0)) }}</span>
                         </div>
                         <span id="live-preview-save-text" class="text-xs font-bold text-emerald-600"></span>

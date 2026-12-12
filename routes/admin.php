@@ -77,8 +77,10 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::put('/{student}', 'update')->name('update');
             Route::delete('/{student}', 'destroy')->name('destroy');
             Route::post('/{student}/enroll', 'enroll')->name('enroll');
+            Route::post('/{student}/enrollments/{enrollment}/toggle-skip-month', 'toggleSkipMonth')->name('enrollments.toggle-skip-month');
             Route::delete('/{student}/enrollments/{enrollment}', 'removeEnrollment')->name('enrollments.destroy');
             Route::post('/{student}/payments', 'recordPayment')->name('payments.store');
+            Route::delete('/{student}/payments/{payment}', 'destroyPayment')->name('payments.destroy');
         });
     });
 });

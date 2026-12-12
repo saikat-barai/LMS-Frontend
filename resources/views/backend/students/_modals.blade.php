@@ -100,6 +100,9 @@
                                                 <span class="rounded bg-[#3b2670] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white">
                                                     {{ $courseItem->isCombo() ? 'Combo' : 'Course' }}
                                                 </span>
+                                                <span class="rounded px-1.5 py-0.5 text-[9px] font-bold {{ $courseItem->isMonthly() ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700' }}">
+                                                    {{ $courseItem->isMonthly() ? 'Monthly' : 'Full Package' }}
+                                                </span>
                                                 <span class="text-[11px] font-semibold text-slate-500">
                                                     {{ $courseItem->academicClass?->name }}@if ($courseItem->batch) • {{ $courseItem->batch->name }}@endif
                                                 </span>
@@ -114,7 +117,7 @@
                                     </span>
 
                                     <span class="shrink-0 font-display text-xs font-bold tabular-nums text-[#3b2670] sm:text-sm">
-                                        ৳{{ number_format($courseItem->effectivePrice()) }}
+                                        ৳{{ number_format($courseItem->effectivePrice()) }}@if ($courseItem->isMonthly())<span class="text-[10px] font-semibold text-slate-500">/mo</span>@endif
                                     </span>
                                 </label>
                             @empty
@@ -151,13 +154,21 @@
 
                     <div>
                         <label for="enroll_payment_month" class="mb-1 block text-xs font-bold text-slate-700">Payment Month</label>
-                        <input
-                            id="enroll_payment_month"
-                            type="month"
-                            name="payment_month"
-                            value="{{ now()->format('Y-m') }}"
-                            class="admin-input h-10 w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3 text-sm font-medium text-slate-800"
-                        >
+                        <div class="relative">
+                            <input
+                                id="enroll_payment_month"
+                                type="text"
+                                name="payment_month"
+                                data-flatpickr="month"
+                                value="{{ now()->format('F Y') }}"
+                                placeholder="Select month &amp; year"
+                                readonly
+                                class="admin-input h-10 w-full cursor-pointer rounded-xl border border-slate-200 bg-slate-50/60 pl-3 pr-9 text-sm font-semibold text-slate-800"
+                            >
+                            <span class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-[#3b2670]">
+                                <i data-lucide="calendar" class="h-4 w-4"></i>
+                            </span>
+                        </div>
                     </div>
                 </div>
 
@@ -234,13 +245,21 @@
 
                 <div>
                     <label for="payment-modal-month" class="mb-1 block text-xs font-bold text-slate-700">Payment Month</label>
-                    <input
-                        id="payment-modal-month"
-                        type="month"
-                        name="payment_month"
-                        value="{{ now()->format('Y-m') }}"
-                        class="admin-input h-10 w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3 text-sm font-medium text-slate-800"
-                    >
+                    <div class="relative">
+                        <input
+                            id="payment-modal-month"
+                            type="text"
+                            name="payment_month"
+                            data-flatpickr="month"
+                            value="{{ now()->format('F Y') }}"
+                            placeholder="Select month &amp; year"
+                            readonly
+                            class="admin-input h-10 w-full cursor-pointer rounded-xl border border-slate-200 bg-slate-50/60 pl-3 pr-9 text-sm font-semibold text-slate-800"
+                        >
+                        <span class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-[#3b2670]">
+                            <i data-lucide="calendar" class="h-4 w-4"></i>
+                        </span>
+                    </div>
                 </div>
 
                 <div>
@@ -264,5 +283,149 @@
                 </button>
             </div>
         </form>
+    </div>
+</div>
+
+<!-- Monthly Recurring Ledger & Calendar Modal -->
+<div id="student-monthly-ledger-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
+    <div class="relative flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+        <!-- Modal Header -->
+        <div class="flex shrink-0 items-center justify-between border-b border-slate-100 px-5 py-4 sm:px-6">
+            <div class="flex items-center gap-3">
+                <span class="grid h-10 w-10 place-items-center rounded-xl bg-[#3b2670] text-white shadow-xs">
+                    <i data-lucide="calendar-days" class="h-4 w-4"></i>
+                </span>
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h3 id="ml-course-title" class="font-display text-base font-bold text-slate-900">Monthly Tuition Schedule</h3>
+                        <span id="ml-monthly-fee" class="rounded-full bg-[#f4f0ff] px-2.5 py-0.5 text-xs font-bold text-[#3b2670]">৳0/mo</span>
+                    </div>
+                    <p id="ml-student-name" class="text-xs font-semibold text-slate-500">Student Name</p>
+                </div>
+            </div>
+            <button type="button" data-close-student-modals class="grid h-8 w-8 place-items-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-100">
+                <i data-lucide="x" class="h-4 w-4"></i>
+            </button>
+        </div>
+
+        <!-- Summary Strip -->
+        <div class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/70 px-5 py-2.5 sm:px-6">
+            <div id="ml-summary-pills" class="flex flex-wrap items-center gap-2 text-xs font-bold"></div>
+            <div class="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-slate-500">
+                <span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-full bg-emerald-500"></span>Paid</span>
+                <span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-full bg-rose-500"></span>Due</span>
+                <span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-full bg-amber-500"></span>Partial</span>
+                <span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-full bg-slate-400"></span>Off / Skipped</span>
+            </div>
+        </div>
+
+        <!-- Scrollable Modal Body -->
+        <div class="flex-1 space-y-5 overflow-y-auto p-5 sm:p-6">
+            <div class="grid grid-cols-1 gap-5 lg:grid-cols-12">
+                <!-- Left: Interactive 12-Month Visual Calendar -->
+                <div class="rounded-2xl border border-slate-200/80 bg-slate-50/50 p-4 lg:col-span-7">
+                    <div class="mb-3 flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Monthly Tuition Calendar</span>
+                        <div class="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-xs">
+                            <button type="button" id="ml-prev-year" class="grid h-7 w-7 place-items-center rounded-lg text-slate-600 hover:bg-[#f4f0ff] hover:text-[#3b2670]">
+                                <i data-lucide="chevron-left" class="h-4 w-4"></i>
+                            </button>
+                            <span id="ml-calendar-year" class="min-w-[3.5rem] text-center font-display text-sm font-bold text-[#3b2670]">{{ now()->format('Y') }}</span>
+                            <button type="button" id="ml-next-year" class="grid h-7 w-7 place-items-center rounded-lg text-slate-600 hover:bg-[#f4f0ff] hover:text-[#3b2670]">
+                                <i data-lucide="chevron-right" class="h-4 w-4"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="ml-calendar-grid" class="grid grid-cols-3 gap-2 sm:grid-cols-4"></div>
+                </div>
+
+                <!-- Right: Selected Month Payment & Skip Action Panel -->
+                <div class="rounded-2xl border border-[#3b2670]/15 bg-white p-4 shadow-xs lg:col-span-5">
+                    <div class="mb-3 flex items-center justify-between border-b border-slate-100 pb-3">
+                        <div>
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Selected Month</div>
+                            <div id="ml-selected-month-label" class="font-display text-base font-bold text-slate-900">{{ now()->format('F Y') }}</div>
+                        </div>
+                        <span id="ml-selected-month-status" class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-600">Due</span>
+                    </div>
+
+                    <!-- Payment Form for Selected Month -->
+                    <form id="ml-payment-form" action="#" method="POST" class="space-y-3">
+                        @csrf
+                        <input type="hidden" name="enrollment_id" id="ml-form-enrollment-id" value="">
+                        <input type="hidden" name="payment_month" id="ml-form-payment-month" value="{{ now()->format('F Y') }}">
+
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label for="ml-form-amount" class="mb-1 block text-xs font-bold text-slate-700">Amount (৳) <span class="text-rose-500">*</span></label>
+                                <input id="ml-form-amount" type="number" name="amount" min="1" required class="admin-input h-10 w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3 text-sm font-bold text-emerald-700">
+                            </div>
+
+                            <div>
+                                <label for="ml-form-method" class="mb-1 block text-xs font-bold text-slate-700">Method <span class="text-rose-500">*</span></label>
+                                <select id="ml-form-method" name="payment_method" required class="admin-input h-10 w-full rounded-xl border border-slate-200 bg-slate-50/60 px-2.5 text-xs font-semibold text-slate-800">
+                                    <option value="cash">Cash</option>
+                                    <option value="bkash">bKash</option>
+                                    <option value="nagad">Nagad</option>
+                                    <option value="rocket">Rocket</option>
+                                    <option value="bank">Bank Transfer</option>
+                                    <option value="online">Online Gateway</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label for="ml-form-trx" class="mb-1 block text-xs font-bold text-slate-700">Transaction ID</label>
+                                <input id="ml-form-trx" type="text" name="transaction_id" placeholder="Optional TrxID" class="admin-input h-9 w-full rounded-xl border border-slate-200 bg-slate-50/60 px-2.5 text-xs text-slate-800">
+                            </div>
+
+                            <div>
+                                <label for="ml-form-notes" class="mb-1 block text-xs font-bold text-slate-700">Notes</label>
+                                <input id="ml-form-notes" type="text" name="notes" placeholder="Optional note" class="admin-input h-9 w-full rounded-xl border border-slate-200 bg-slate-50/60 px-2.5 text-xs text-slate-800">
+                            </div>
+                        </div>
+
+                        <button type="submit" class="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-700">
+                            <i data-lucide="check" class="h-4 w-4"></i>
+                            <span id="ml-pay-btn-text">Collect Fee for {{ now()->format('F Y') }}</span>
+                        </button>
+                    </form>
+
+                    <!-- Skip / Restore Month Form -->
+                    <form id="ml-skip-form" action="#" method="POST" class="mt-3 border-t border-slate-100 pt-3">
+                        @csrf
+                        <input type="hidden" name="month" id="ml-skip-month-input" value="{{ now()->format('F Y') }}">
+                        <button type="submit" id="ml-skip-btn" class="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-700 transition hover:border-[#3b2670]/30 hover:bg-[#f4f0ff] hover:text-[#3b2670]">
+                            <i data-lucide="calendar-off" class="h-3.5 w-3.5"></i>
+                            <span id="ml-skip-btn-text">Mark Month as Off / Skipped</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Listed Month-by-Month Ledger -->
+            <div class="overflow-hidden rounded-2xl border border-slate-200/80">
+                <div class="border-b border-slate-100 bg-slate-50/80 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-slate-500">
+                    Month-by-Month Ledger List
+                </div>
+                <div class="max-h-52 overflow-y-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead>
+                            <tr class="border-b border-slate-100 bg-white text-[11px] font-bold uppercase text-slate-400">
+                                <th class="px-4 py-2.5">Month</th>
+                                <th class="px-4 py-2.5">Fee</th>
+                                <th class="px-4 py-2.5">Paid</th>
+                                <th class="px-4 py-2.5">Due</th>
+                                <th class="px-4 py-2.5">Status</th>
+                                <th class="px-4 py-2.5 text-right">Select</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ml-ledger-list" class="divide-y divide-slate-100 bg-white"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
