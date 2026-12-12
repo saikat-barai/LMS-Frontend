@@ -64,7 +64,19 @@
     @endphp
 
     <div class="relative bg-gradient-to-b from-purple-50/70 via-slate-50 to-slate-50/40 min-h-screen">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-12 sm:pt-28 lg:pt-32 lg:pb-16">
+            {{-- Flash Messages --}}
+            @if (session('error'))
+                <div class="mb-5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs sm:text-sm font-semibold text-rose-700">
+                    {{ session('error') }}
+                </div>
+            @endif
+            @if (session('info'))
+                <div class="mb-5 rounded-2xl border border-purple-200 bg-purple-50 px-4 py-3 text-xs sm:text-sm font-semibold text-[#3b2670]">
+                    {{ session('info') }}
+                </div>
+            @endif
+
             {{-- Breadcrumb & Back --}}
             <div class="flex flex-wrap items-center justify-between gap-3 mb-5 sm:mb-6">
                 <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-2 text-xs sm:text-sm text-slate-500">
@@ -430,44 +442,6 @@
                                 @endif
                             </div>
 
-                            {{-- Primary CTA --}}
-                            @if ($isEnrolled)
-                                <div class="space-y-2.5 mb-5">
-                                    <div class="flex items-center justify-center gap-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 py-2.5 px-4 text-sm font-bold">
-                                        <i class="ph-fill ph-check-circle text-lg"></i>
-                                        Already Enrolled
-                                    </div>
-                                    <a href="{{ route('student.courses') }}"
-                                       class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#3b2670] hover:bg-[#2a1a54] text-white font-bold py-3 px-5 text-sm sm:text-base shadow-md shadow-purple-900/15 transition-all">
-                                        <span>Go to My Courses</span>
-                                        <i class="ph ph-arrow-right"></i>
-                                    </a>
-                                </div>
-                            @elseif (Auth::guard('student')->check())
-                                <div class="space-y-2.5 mb-5">
-                                    <a href="{{ route('student.courses') }}"
-                                       class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#3b2670] to-[#5b3ea6] hover:from-[#2a1a54] hover:to-[#3b2670] text-white font-bold py-3 px-5 text-sm sm:text-base shadow-md shadow-purple-900/15 transition-all">
-                                        <span>Enroll via Student Desk</span>
-                                        <i class="ph ph-arrow-right"></i>
-                                    </a>
-                                    <p class="text-[11px] text-center text-slate-500">
-                                        Contact academy desk to activate this {{ $isCombo ? 'combo' : 'course' }} on your ID.
-                                    </p>
-                                </div>
-                            @else
-                                <div class="space-y-2.5 mb-5">
-                                    <a href="{{ route('student.register') }}"
-                                       class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#3b2670] to-[#5b3ea6] hover:from-[#2a1a54] hover:to-[#3b2670] text-white font-bold py-3 px-5 text-sm sm:text-base shadow-md shadow-purple-900/15 transition-all">
-                                        <span>Register to Enroll</span>
-                                        <i class="ph ph-arrow-right"></i>
-                                    </a>
-                                    <p class="text-xs text-center text-slate-500">
-                                        Already have an account?
-                                        <a href="{{ route('student.login') }}" class="font-bold text-[#3b2670] hover:underline">Sign In</a>
-                                    </p>
-                                </div>
-                            @endif
-
                             {{-- Course Highlights Table --}}
                             <div class="border-t border-slate-100 pt-4 divide-y divide-slate-100 text-xs sm:text-sm">
                                 <div class="py-2.5 flex items-center justify-between gap-3">
@@ -531,6 +505,48 @@
                                             Instructors
                                         </span>
                                         <span class="font-bold text-slate-900 text-right">{{ $course->instructors->count() }}</span>
+                                    </div>
+                                @endif
+                            </div>
+
+                            {{-- Primary Enrollment CTA (Positioned at Bottom of Card) --}}
+                            <div class="mt-5 pt-4 border-t border-slate-100">
+                                @if ($isEnrolled)
+                                    <div class="space-y-2.5">
+                                        <div class="flex items-center justify-center gap-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 py-2.5 px-4 text-sm font-bold">
+                                            <i class="ph-fill ph-check-circle text-lg"></i>
+                                            Already Enrolled
+                                        </div>
+                                        <a href="{{ route('student.courses') }}"
+                                           class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#3b2670] hover:bg-[#2a1a54] text-white font-bold py-3 px-5 text-sm sm:text-base shadow-md shadow-purple-900/15 transition-all">
+                                            <span>Go to My Courses</span>
+                                            <i class="ph ph-arrow-right"></i>
+                                        </a>
+                                    </div>
+                                @elseif (Auth::guard('student')->check())
+                                    <div class="space-y-2">
+                                        <button type="button"
+                                                onclick="openEnrollConfirmModal()"
+                                                class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#3b2670] to-[#5b3ea6] hover:from-[#2a1a54] hover:to-[#3b2670] text-white font-bold py-3.5 px-5 text-sm sm:text-base shadow-md shadow-purple-900/20 transition-all cursor-pointer">
+                                            <span>Enroll Now</span>
+                                            <i class="ph ph-arrow-right"></i>
+                                        </button>
+                                        <p class="text-[11px] text-center text-slate-500">
+                                            Instant enrollment assignment to your student portal.
+                                        </p>
+                                    </div>
+                                @else
+                                    <div class="space-y-2.5">
+                                        <button type="button"
+                                                onclick="openEnrollLoginModal()"
+                                                class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#3b2670] to-[#5b3ea6] hover:from-[#2a1a54] hover:to-[#3b2670] text-white font-bold py-3.5 px-5 text-sm sm:text-base shadow-md shadow-purple-900/20 transition-all cursor-pointer">
+                                            <span>Enroll Now</span>
+                                            <i class="ph ph-arrow-right"></i>
+                                        </button>
+                                        <p class="text-xs text-center text-slate-500">
+                                            Student login required to enroll.
+                                            <a href="{{ route('student.login', ['redirect' => route('courses.show', ['course' => $course->slug, 'enroll' => 1])]) }}" class="font-bold text-[#3b2670] hover:underline">Sign In</a>
+                                        </p>
                                     </div>
                                 @endif
                             </div>
@@ -651,6 +667,216 @@
         </div>
     </div>
 
+    {{-- Login Required Modal (For Guests Clicking Enroll) --}}
+    @if (! Auth::guard('student')->check())
+        <div id="enroll-login-modal"
+             class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/70 backdrop-blur-xs p-4"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="enroll-login-title">
+            <div class="w-full max-w-md rounded-2xl bg-white shadow-2xl overflow-hidden border border-slate-200">
+                <div class="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-100">
+                    <div class="flex items-center gap-2.5">
+                        <span class="h-9 w-9 rounded-xl bg-purple-100 text-[#3b2670] flex items-center justify-center">
+                            <i class="ph-fill ph-sign-in text-lg"></i>
+                        </span>
+                        <h3 id="enroll-login-title" class="text-base font-bold text-slate-900">Student Sign In Required</h3>
+                    </div>
+                    <button type="button"
+                            onclick="closeEnrollLoginModal()"
+                            aria-label="Close login modal"
+                            class="h-8 w-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center shrink-0 cursor-pointer">
+                        <i class="ph ph-x text-base"></i>
+                    </button>
+                </div>
+
+                <div class="p-5 sm:p-6 space-y-4">
+                    <div class="rounded-xl bg-purple-50/70 border border-purple-100 p-3.5">
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-[#3b2670]">Selected Program</p>
+                        <p class="text-sm font-bold text-slate-900 mt-0.5">{{ $course->title }}</p>
+                        <p class="text-xs font-bold text-[#3b2670] mt-1">
+                            Fee: ৳{{ number_format($effectivePrice) }}{{ $course->billingSuffix() }}
+                            @if ($hasDiscount)
+                                <span class="text-slate-400 line-through font-normal ml-1">৳{{ number_format($regularPrice) }}</span>
+                            @endif
+                        </p>
+                    </div>
+
+                    <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                        To purchase or enroll in this {{ $isCombo ? 'combo package' : 'course' }}, please sign in to your Zihad Academy student account first. You will return right back here to confirm enrollment.
+                    </p>
+
+                    <div class="space-y-2.5 pt-1">
+                        <a href="{{ route('student.login', ['redirect' => route('courses.show', ['course' => $course->slug, 'enroll' => 1])]) }}"
+                           class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#3b2670] to-[#5b3ea6] hover:from-[#2a1a54] hover:to-[#3b2670] text-white font-bold py-3 px-4 text-sm shadow-md shadow-purple-900/15 transition-all">
+                            <i class="ph ph-sign-in text-base"></i>
+                            <span>Sign In &amp; Continue Enrollment</span>
+                        </a>
+
+                        <a href="{{ route('student.register', ['redirect' => route('courses.show', ['course' => $course->slug, 'enroll' => 1])]) }}"
+                           class="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 font-bold py-2.5 px-4 text-sm transition-colors">
+                            <i class="ph ph-user-plus text-base text-[#3b2670]"></i>
+                            <span>New Student? Register First</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    @endif
+
+    {{-- Confirm Enrollment Modal (For Authenticated Students) --}}
+    @if (Auth::guard('student')->check() && ! $isEnrolled)
+        @php
+            $authStudent = Auth::guard('student')->user();
+            $shouldOpenConfirmModal = request()->boolean('enroll') || $errors->hasAny(['agree_terms', 'agree_refund', 'notes']);
+        @endphp
+        <div id="enroll-confirm-modal"
+             class="fixed inset-0 z-50 {{ $shouldOpenConfirmModal ? 'flex' : 'hidden' }} items-center justify-center bg-slate-900/70 backdrop-blur-xs p-4 overflow-y-auto"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="enroll-confirm-title">
+            <div class="w-full max-w-lg rounded-2xl bg-white shadow-2xl overflow-hidden border border-slate-200 my-auto">
+                <div class="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-100 bg-gradient-to-r from-[#3b2670] to-[#5b3ea6] text-white">
+                    <div class="min-w-0">
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-purple-200">Course Enrollment</p>
+                        <h3 id="enroll-confirm-title" class="text-base font-bold truncate">Confirm Your Enrollment</h3>
+                    </div>
+                    <button type="button"
+                            onclick="closeEnrollConfirmModal()"
+                            aria-label="Close enrollment modal"
+                            class="h-8 w-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center shrink-0 cursor-pointer">
+                        <i class="ph ph-x text-base"></i>
+                    </button>
+                </div>
+
+                <form action="{{ route('courses.enroll', $course->slug) }}" method="POST" class="p-5 sm:p-6 space-y-4">
+                    @csrf
+
+                    {{-- Student Info --}}
+                    <div class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs">
+                        <div class="min-w-0">
+                            <span class="text-slate-500">Enrolling as</span>
+                            <p class="font-bold text-slate-900 truncate">{{ $authStudent->name }}</p>
+                        </div>
+                        <span class="shrink-0 rounded-md bg-purple-100 text-[#3b2670] px-2.5 py-1 font-bold">
+                            #{{ $authStudent->student_code }}
+                        </span>
+                    </div>
+
+                    {{-- Course & Money Breakdown --}}
+                    <div class="rounded-xl border border-purple-100 bg-purple-50/50 p-4 space-y-2.5 text-xs sm:text-sm">
+                        <div class="pb-2 border-b border-purple-100">
+                            <p class="font-bold text-slate-900">{{ $course->title }}</p>
+                            <p class="text-xs text-slate-500 mt-0.5">
+                                {{ $course->academicClass?->name ?? 'All Classes' }}
+                                @if ($course->batch) • {{ $course->batch->name }} @endif
+                                • {{ $course->billingLabel() }}
+                            </p>
+                        </div>
+
+                        <div class="flex items-center justify-between text-slate-600">
+                            <span>Regular Course Fee</span>
+                            <span class="font-semibold">৳{{ number_format($regularPrice) }}</span>
+                        </div>
+
+                        @if ($hasDiscount)
+                            <div class="flex items-center justify-between text-emerald-700">
+                                <span>Offer Discount ({{ $discountPercent }}% OFF)</span>
+                                <span class="font-bold">- ৳{{ number_format($savings) }}</span>
+                            </div>
+                        @endif
+
+                        <div class="pt-2 border-t border-purple-200/70 flex items-center justify-between text-slate-900">
+                            <span class="font-bold">Total Payable Fee</span>
+                            <span class="text-lg font-extrabold text-[#3b2670]">
+                                {{ $effectivePrice > 0 ? '৳' . number_format($effectivePrice) . $course->billingSuffix() : 'Free' }}
+                            </span>
+                        </div>
+
+                        @if ($effectivePrice > 0)
+                            <p class="text-[11px] text-slate-500 leading-relaxed">
+                                Once confirmed, this {{ $isCombo ? 'combo' : 'course' }} will be assigned to your student profile immediately. Tuition fee ({{ $course->isMonthly() ? 'monthly billing' : 'one-time package' }}) can be settled via Cash, bKash, Nagad, or Bank at our academy desk.
+                            </p>
+                        @endif
+                    </div>
+
+                    {{-- Optional Note --}}
+                    <div>
+                        <label for="enroll-notes" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                            Enrollment Note (Optional)
+                        </label>
+                        <textarea id="enroll-notes"
+                                  name="notes"
+                                  rows="2"
+                                  placeholder="Optional: preferred batch timing, payment note, or question..."
+                                  class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400">{{ old('notes') }}</textarea>
+                        @error('notes')
+                            <p class="mt-1 text-xs font-medium text-rose-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    {{-- Required Policy Checkboxes --}}
+                    <div class="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/60 p-3.5 text-xs">
+                        <label class="flex items-start gap-2.5 cursor-pointer">
+                            <input type="checkbox"
+                                   name="agree_terms"
+                                   value="1"
+                                   {{ old('agree_terms') ? 'checked' : '' }}
+                                   required
+                                   class="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#3b2670] focus:ring-[#3b2670]/30 shrink-0">
+                            <span class="text-slate-700 leading-relaxed">
+                                I have read and accept the
+                                <a href="{{ route('policies.terms') }}"
+                                   target="_blank"
+                                   rel="noopener noreferrer"
+                                   onclick="event.stopPropagation()"
+                                   class="font-semibold text-[#3b2670] underline decoration-[#3b2670]/40 underline-offset-2 hover:text-[#2a1a54]">Terms &amp; Conditions</a>
+                                and course fee schedule.
+                            </span>
+                        </label>
+                        @error('agree_terms')
+                            <p class="pl-6 text-xs font-medium text-rose-600">{{ $message }}</p>
+                        @enderror
+
+                        <label class="flex items-start gap-2.5 cursor-pointer">
+                            <input type="checkbox"
+                                   name="agree_refund"
+                                   value="1"
+                                   {{ old('agree_refund') ? 'checked' : '' }}
+                                   required
+                                   class="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#3b2670] focus:ring-[#3b2670]/30 shrink-0">
+                            <span class="text-slate-700 leading-relaxed">
+                                I have read and accept the
+                                <a href="{{ route('policies.refund') }}"
+                                   target="_blank"
+                                   rel="noopener noreferrer"
+                                   onclick="event.stopPropagation()"
+                                   class="font-semibold text-[#3b2670] underline decoration-[#3b2670]/40 underline-offset-2 hover:text-[#2a1a54]">Refund Policy</a>
+                                for this enrollment.
+                            </span>
+                        </label>
+                        @error('agree_refund')
+                            <p class="pl-6 text-xs font-medium text-rose-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 pt-1">
+                        <button type="button"
+                                onclick="closeEnrollConfirmModal()"
+                                class="w-full sm:w-auto rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold px-4 py-2.5 text-sm transition-colors cursor-pointer">
+                            Cancel
+                        </button>
+                        <button type="submit"
+                                class="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#3b2670] to-[#5b3ea6] hover:from-[#2a1a54] hover:to-[#3b2670] text-white font-bold px-6 py-2.5 text-sm shadow-md shadow-purple-900/15 transition-all cursor-pointer">
+                            <i class="ph-fill ph-check-circle text-base"></i>
+                            <span>Confirm Enrollment</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    @endif
+
     <script>
         function switchCourseTab(tab) {
             const overviewBtn = document.getElementById('tab-btn-overview');
@@ -743,9 +969,47 @@
             modal.classList.remove('flex');
         }
 
+        function openEnrollLoginModal() {
+            const modal = document.getElementById('enroll-login-modal');
+            if (!modal) {
+                return;
+            }
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeEnrollLoginModal() {
+            const modal = document.getElementById('enroll-login-modal');
+            if (!modal) {
+                return;
+            }
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function openEnrollConfirmModal() {
+            const modal = document.getElementById('enroll-confirm-modal');
+            if (!modal) {
+                return;
+            }
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeEnrollConfirmModal() {
+            const modal = document.getElementById('enroll-confirm-modal');
+            if (!modal) {
+                return;
+            }
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
         document.addEventListener('keydown', function (event) {
             if (event.key === 'Escape') {
                 closeDemoModal();
+                closeEnrollLoginModal();
+                closeEnrollConfirmModal();
             }
         });
     </script>

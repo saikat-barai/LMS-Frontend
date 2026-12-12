@@ -5,7 +5,10 @@ use App\Http\Controllers\Backend\ClassesController;
 use App\Http\Controllers\Backend\CourseInstructorsController;
 use App\Http\Controllers\Backend\CoursesController;
 use App\Http\Controllers\Backend\DashboardController;
+use App\Http\Controllers\Backend\EnrollmentsController;
 use App\Http\Controllers\Backend\InstructorsController;
+use App\Http\Controllers\Backend\PaymentsController;
+use App\Http\Controllers\Backend\PolicyPagesController;
 use App\Http\Controllers\Backend\StudentsController;
 use App\Http\Controllers\Backend\SubjectsController;
 use Illuminate\Support\Facades\Route;
@@ -81,6 +84,23 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::delete('/{student}/enrollments/{enrollment}', 'removeEnrollment')->name('enrollments.destroy');
             Route::post('/{student}/payments', 'recordPayment')->name('payments.store');
             Route::delete('/{student}/payments/{payment}', 'destroyPayment')->name('payments.destroy');
+        });
+
+        Route::controller(PolicyPagesController::class)->group(function () {
+            Route::get('/terms-and-conditions', 'terms')->name('pages.terms');
+            Route::put('/terms-and-conditions', 'updateTerms')->name('pages.terms.update');
+            Route::get('/refund-policy', 'refund')->name('pages.refund');
+            Route::put('/refund-policy', 'updateRefund')->name('pages.refund.update');
+        });
+
+        Route::controller(EnrollmentsController::class)->prefix('enrollments')->name('enrollments.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/{course}', 'show')->name('show');
+        });
+
+        Route::controller(PaymentsController::class)->group(function () {
+            Route::get('/payments', 'index')->name('payments.index');
+            Route::get('/due-payments', 'duePayments')->name('due-payments.index');
         });
     });
 });

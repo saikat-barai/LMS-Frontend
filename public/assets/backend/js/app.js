@@ -2254,7 +2254,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             flatpickr(input, {
                 plugins,
-                defaultDate: input.value || new Date(),
+                defaultDate: input.hasAttribute('data-allow-empty') ? (input.value || null) : (input.value || new Date()),
                 disableMobile: true,
                 allowInput: false,
             });

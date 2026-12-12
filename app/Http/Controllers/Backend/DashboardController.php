@@ -3,12 +3,19 @@
 namespace App\Http\Controllers\Backend;
 
 use App\Enums\AdminStatus;
+use App\Enums\ClassStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Admin;
+use App\Models\Batch;
+use App\Models\Course;
+use App\Models\Enrollment;
+use App\Models\Student;
+use App\Models\StudentPayment;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -55,7 +62,109 @@ class DashboardController extends Controller
 
     public function index(): View
     {
-        return view('backend.dashboard.index');
+        if (Schema::hasTable('enrollments')) {
+            Enrollment::syncActiveMonthlyTotals();
+        }
+
+        $totalStudents = Schema::hasTable('students') ? Student::query()->count() : 0;
+        $newStudentsThisMonth = Schema::hasTable('students')
+            ? Student::query()
+                ->whereYear('created_at', now()->year)
+                ->whereMonth('created_at', now()->month)
+                ->count()
+            : 0;
+
+        $activeBatches = Schema::hasTable('batches')
+            ? Batch::query()
+                ->where('status', ClassStatus::Active)
+                ->withCount('students')
+                ->orderBy('sort_order', 'asc')
+                ->limit(6)
+                ->get()
+            : collect();
+
+        $totalCollectedThisMonth = Schema::hasTable('student_payments')
+            ? (int) StudentPayment::query()
+                ->where('status', 'paid')
+                ->whereYear('paid_at', now()->year)
+                ->whereMonth('paid_at', now()->month)
+                ->sum('amount')
+            : 0;
+
+        $totalCollectedAllTime = Schema::hasTable('student_payments')
+            ? (int) StudentPayment::query()
+                ->where('status', 'paid')
+                ->sum('amount')
+            : 0;
+
+        $paidInvoicesCount = Schema::hasTable('student_payments')
+            ? StudentPayment::query()->where('status', 'paid')->count()
+            : 0;
+
+        $totalDueAmount = Schema::hasTable('enrollments')
+            ? (int) Enrollment::query()
+                ->where('status', '!=', 'cancelled')
+                ->where('due_amount', '>', 0)
+                ->sum('due_amount')
+            : 0;
+
+        $dueEnrollmentsCount = Schema::hasTable('enrollments')
+            ? Enrollment::query()
+                ->where('status', '!=', 'cancelled')
+                ->where('due_amount', '>', 0)
+                ->count()
+            : 0;
+
+        $activeCoursesCount = Schema::hasTable('courses')
+            ? Course::query()->where('status', ClassStatus::Active)->count()
+            : 0;
+
+        $totalEnrollmentsCount = Schema::hasTable('enrollments')
+            ? Enrollment::query()->count()
+            : 0;
+
+        $recentPayments = Schema::hasTable('student_payments')
+            ? StudentPayment::query()
+                ->with(['student', 'course'])
+                ->latest('paid_at')
+                ->latest('id')
+                ->limit(6)
+                ->get()
+            : collect();
+
+        $topEnrolledCourses = Schema::hasTable('courses')
+            ? Course::query()
+                ->with(['academicClass', 'batch'])
+                ->withCount('enrollments')
+                ->orderByDesc('enrollments_count')
+                ->orderBy('sort_order', 'asc')
+                ->limit(5)
+                ->get()
+            : collect();
+
+        $recentStudents = Schema::hasTable('students')
+            ? Student::query()
+                ->with(['academicClass', 'batch'])
+                ->latest()
+                ->limit(5)
+                ->get()
+            : collect();
+
+        return view('backend.dashboard.index', [
+            'totalStudents' => $totalStudents,
+            'newStudentsThisMonth' => $newStudentsThisMonth,
+            'activeBatches' => $activeBatches,
+            'totalCollectedThisMonth' => $totalCollectedThisMonth,
+            'totalCollectedAllTime' => $totalCollectedAllTime,
+            'paidInvoicesCount' => $paidInvoicesCount,
+            'totalDueAmount' => $totalDueAmount,
+            'dueEnrollmentsCount' => $dueEnrollmentsCount,
+            'activeCoursesCount' => $activeCoursesCount,
+            'totalEnrollmentsCount' => $totalEnrollmentsCount,
+            'recentPayments' => $recentPayments,
+            'topEnrolledCourses' => $topEnrolledCourses,
+            'recentStudents' => $recentStudents,
+        ]);
     }
 
     public function logout(Request $request): RedirectResponse

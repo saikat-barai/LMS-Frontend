@@ -3,6 +3,7 @@
 use App\Http\Controllers\Frontend\CoursesController;
 use App\Http\Controllers\Frontend\HomeController;
 use App\Http\Controllers\Frontend\InstructorsController;
+use App\Http\Controllers\Frontend\PagesController;
 use App\Http\Controllers\Frontend\ProductsController;
 use App\Http\Controllers\Frontend\StudentsController;
 use Illuminate\Support\Facades\Route;
@@ -13,6 +14,8 @@ Route::get('/courses/{course:slug}', [CoursesController::class, 'show'])->name('
 Route::post('/courses/{course:slug}/enroll', [CoursesController::class, 'enroll'])->name('courses.enroll');
 Route::get('/instructors', [InstructorsController::class, 'index'])->name('instructors');
 Route::get('/products', [ProductsController::class, 'index'])->name('products');
+Route::get('/terms-and-conditions', [PagesController::class, 'terms'])->name('policies.terms');
+Route::get('/refund-policy', [PagesController::class, 'refund'])->name('policies.refund');
 
 Route::prefix('student')->name('student.')->controller(StudentsController::class)->group(function () {
     Route::get('/login', 'login')->name('login');

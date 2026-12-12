@@ -158,11 +158,11 @@ class CoursesController extends Controller
 
         $validated = $request->validate([
             'agree_terms' => ['accepted'],
-            'agree_privacy' => ['accepted'],
+            'agree_refund' => ['accepted'],
             'notes' => ['nullable', 'string', 'max:500'],
         ], [
-            'agree_terms.accepted' => 'Please accept the Terms & Conditions and Refund Policy to enroll.',
-            'agree_privacy.accepted' => 'Please accept the Privacy Policy to continue.',
+            'agree_terms.accepted' => 'Please accept the Terms & Conditions to enroll.',
+            'agree_refund.accepted' => 'Please accept the Refund Policy to continue.',
         ]);
 
         $cleanedNotes = isset($validated['notes']) && trim((string) $validated['notes']) !== ''
@@ -210,7 +210,7 @@ class CoursesController extends Controller
         if ($result['duplicate']) {
             return redirect()
                 ->route('student.courses')
-                ->with('info', 'You are already enrolled in ' . $course->title . '.');
+                ->with('info', 'You are already enrolled in '.$course->title.'.');
         }
 
         /** @var Enrollment $enrollment */
@@ -218,6 +218,6 @@ class CoursesController extends Controller
 
         return redirect()
             ->route('student.courses')
-            ->with('success', 'Successfully enrolled in ' . $course->title . '! Enrollment ID: #' . $enrollment->enrollment_code);
+            ->with('success', 'Successfully enrolled in '.$course->title.'! Enrollment ID: #'.$enrollment->enrollment_code);
     }
 }

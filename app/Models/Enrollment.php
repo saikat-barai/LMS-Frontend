@@ -300,4 +300,23 @@ class Enrollment extends Model
             'payment_status' => $paymentStatus,
         ]);
     }
+
+    /**
+     * Sync paid, due, and payment status for active monthly recurring enrollments.
+     */
+    public static function syncActiveMonthlyTotals(?int $courseId = null): void
+    {
+        $query = static::query()
+            ->where('billing_type', 'monthly')
+            ->where('status', 'active')
+            ->with('payments');
+
+        if ($courseId !== null) {
+            $query->where('course_id', $courseId);
+        }
+
+        $query->get()->each(function (self $enrollment): void {
+            $enrollment->syncPaymentTotals();
+        });
+    }
 }

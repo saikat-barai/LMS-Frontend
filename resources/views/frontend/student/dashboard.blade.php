@@ -1,6 +1,13 @@
 @extends('frontend.student.layout')
 
 @section('student_content')
+@php
+    $isAuthenticatedStudent = isset($student) && $student !== null;
+    $realEnrollments = $enrollments ?? collect();
+    $dashEnrolledCount = $isAuthenticatedStudent ? str_pad((string) $realEnrollments->count(), 2, '0', STR_PAD_LEFT) : '04';
+    $dashDueAmount = $isAuthenticatedStudent ? '৳' . number_format($totalDue ?? 0) : '৳1,500';
+    $dashPaidAmount = $isAuthenticatedStudent ? '৳' . number_format($totalPaid ?? 0) : '৳18,470';
+@endphp
     <div class="space-y-6">
         <!-- Live Class Alert Banner -->
         <div class="flex flex-col justify-between gap-4 rounded-2xl border border-[#3b2670]/15 bg-white p-4 shadow-[0_8px_26px_-10px_rgba(26,19,64,0.08)] sm:flex-row sm:items-center sm:p-5">
@@ -41,7 +48,7 @@
                         <i data-lucide="book-open" class="h-4 w-4"></i>
                     </span>
                 </div>
-                <div class="mt-3 font-display text-2xl font-bold text-slate-900 sm:text-3xl">04</div>
+                <div class="mt-3 font-display text-2xl font-bold text-slate-900 sm:text-3xl">{{ $dashEnrolledCount }}</div>
                 <div class="mt-1 text-xs font-medium text-emerald-600">Active batches enrolled</div>
             </a>
 
@@ -53,8 +60,8 @@
                         <i data-lucide="alert-circle" class="h-4 w-4"></i>
                     </span>
                 </div>
-                <div class="mt-3 font-display text-2xl font-bold text-rose-600 sm:text-3xl">৳1,500</div>
-                <div class="mt-1 text-xs font-medium text-slate-500">Nov 2026 Monthly Fee</div>
+                <div class="mt-3 font-display text-2xl font-bold text-rose-600 sm:text-3xl">{{ $dashDueAmount }}</div>
+                <div class="mt-1 text-xs font-medium text-slate-500">{{ $isAuthenticatedStudent ? 'Outstanding course balance' : 'Nov 2026 Monthly Fee' }}</div>
             </a>
 
             <!-- Card 3: Complete Total Payment -->
@@ -65,7 +72,7 @@
                         <i data-lucide="wallet" class="h-4 w-4"></i>
                     </span>
                 </div>
-                <div class="mt-3 font-display text-2xl font-bold text-slate-900 sm:text-3xl">৳18,470</div>
+                <div class="mt-3 font-display text-2xl font-bold text-slate-900 sm:text-3xl">{{ $dashPaidAmount }}</div>
                 <div class="mt-1 text-xs font-medium text-emerald-600">Completed payments</div>
             </a>
 
@@ -100,45 +107,90 @@
             </div>
 
             <div class="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
-                <!-- Enrolled Course 1 -->
-                <a href="{{ route('student.classroom') }}" class="group flex items-center justify-between gap-4 rounded-xl border border-slate-200/80 bg-[#fcfbff] p-4 transition-all hover:border-[#3b2670]/40 hover:bg-white hover:shadow-sm">
-                    <div class="flex min-w-0 items-center gap-3.5">
-                        <img src="{{ asset('assets/frontend/images/hero_banner_1.jpg') }}" alt="PCMB 1st Paper Combo" class="h-16 w-24 shrink-0 rounded-lg object-cover sm:h-18 sm:w-28">
-                        <div class="min-w-0">
-                            <span class="inline-flex rounded bg-[#f4f0ff] px-2 py-0.5 text-[11px] font-semibold text-[#3b2670]">
-                                HSC ’28 Combo
+                @if ($isAuthenticatedStudent)
+                    @forelse ($realEnrollments->take(4) as $enrollment)
+                        @php
+                            $enrolledCourse = $enrollment->course;
+                            if (! $enrolledCourse) {
+                                continue;
+                            }
+                        @endphp
+                        <a href="{{ route('courses.show', $enrolledCourse->slug) }}" class="group flex items-center justify-between gap-4 rounded-xl border border-slate-200/80 bg-[#fcfbff] p-4 transition-all hover:border-[#3b2670]/40 hover:bg-white hover:shadow-sm">
+                            <div class="flex min-w-0 items-center gap-3.5">
+                                @if ($enrolledCourse->thumbnailUrl())
+                                    <img src="{{ $enrolledCourse->thumbnailUrl() }}" alt="{{ $enrolledCourse->title }}" class="h-16 w-24 shrink-0 rounded-lg object-cover sm:h-18 sm:w-28">
+                                @else
+                                    <div class="grid h-16 w-24 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-[#3b2670] to-[#6d28d9] text-white sm:h-18 sm:w-28">
+                                        <i data-lucide="graduation-cap" class="h-6 w-6"></i>
+                                    </div>
+                                @endif
+                                <div class="min-w-0">
+                                    <span class="inline-flex rounded bg-[#f4f0ff] px-2 py-0.5 text-[11px] font-semibold text-[#3b2670]">
+                                        {{ $enrolledCourse->batch?->name ?? ($enrolledCourse->isCombo() ? 'Combo' : 'Course') }}
+                                    </span>
+                                    <h3 class="mt-1 truncate font-display text-sm font-bold text-slate-900 group-hover:text-[#3b2670] sm:text-base">
+                                        {{ $enrolledCourse->title }}
+                                    </h3>
+                                    <p class="mt-0.5 truncate text-xs text-slate-500">
+                                        #{{ $enrollment->enrollment_code }} • {{ ucfirst($enrollment->payment_status) }}
+                                    </p>
+                                </div>
+                            </div>
+
+                            <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[#f4f0ff] text-[#3b2670] transition-colors group-hover:bg-[#3b2670] group-hover:text-white">
+                                <i data-lucide="chevron-right" class="h-4 w-4"></i>
                             </span>
-                            <h3 class="mt-1 truncate font-display text-sm font-bold text-slate-900 group-hover:text-[#3b2670] sm:text-base">
-                                PCMB 1st Paper Combo Course HSC-28
-                            </h3>
-                            <p class="mt-0.5 text-xs text-slate-500">Physics, Chemistry, Math &amp; Biology</p>
+                        </a>
+                    @empty
+                        <div class="md:col-span-2 rounded-xl border border-dashed border-slate-200 bg-slate-50/70 p-6 text-center">
+                            <p class="text-xs sm:text-sm font-semibold text-slate-600">You have not enrolled in any course yet.</p>
+                            <a href="{{ route('courses') }}" class="btn-primary mt-3 inline-flex px-4 py-2 text-xs sm:text-sm">
+                                <i data-lucide="compass" class="h-4 w-4"></i>
+                                <span>Browse Courses</span>
+                            </a>
                         </div>
-                    </div>
-
-                    <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[#f4f0ff] text-[#3b2670] transition-colors group-hover:bg-[#3b2670] group-hover:text-white">
-                        <i data-lucide="chevron-right" class="h-4 w-4"></i>
-                    </span>
-                </a>
-
-                <!-- Enrolled Course 2 -->
-                <a href="{{ route('student.classroom') }}" class="group flex items-center justify-between gap-4 rounded-xl border border-slate-200/80 bg-[#fcfbff] p-4 transition-all hover:border-[#3b2670]/40 hover:bg-white hover:shadow-sm">
-                    <div class="flex min-w-0 items-center gap-3.5">
-                        <img src="{{ asset('assets/frontend/images/hero_banner_2.jpg') }}" alt="EBI Basic To Pro" class="h-16 w-24 shrink-0 rounded-lg object-cover sm:h-18 sm:w-28">
-                        <div class="min-w-0">
-                            <span class="inline-flex rounded bg-[#f4f0ff] px-2 py-0.5 text-[11px] font-semibold text-[#3b2670]">
-                                HSC ’28 Combo
-                            </span>
-                            <h3 class="mt-1 truncate font-display text-sm font-bold text-slate-900 group-hover:text-[#3b2670] sm:text-base">
-                                EBI Basic To Pro 2.0 for HSC-28
-                            </h3>
-                            <p class="mt-0.5 text-xs text-slate-500">English, Bangla &amp; ICT Complete Batch</p>
+                    @endforelse
+                @else
+                    <!-- Enrolled Course 1 -->
+                    <a href="{{ route('student.classroom') }}" class="group flex items-center justify-between gap-4 rounded-xl border border-slate-200/80 bg-[#fcfbff] p-4 transition-all hover:border-[#3b2670]/40 hover:bg-white hover:shadow-sm">
+                        <div class="flex min-w-0 items-center gap-3.5">
+                            <img src="{{ asset('assets/frontend/images/hero_banner_1.jpg') }}" alt="PCMB 1st Paper Combo" class="h-16 w-24 shrink-0 rounded-lg object-cover sm:h-18 sm:w-28">
+                            <div class="min-w-0">
+                                <span class="inline-flex rounded bg-[#f4f0ff] px-2 py-0.5 text-[11px] font-semibold text-[#3b2670]">
+                                    HSC ’28 Combo
+                                </span>
+                                <h3 class="mt-1 truncate font-display text-sm font-bold text-slate-900 group-hover:text-[#3b2670] sm:text-base">
+                                    PCMB 1st Paper Combo Course HSC-28
+                                </h3>
+                                <p class="mt-0.5 text-xs text-slate-500">Physics, Chemistry, Math &amp; Biology</p>
+                            </div>
                         </div>
-                    </div>
 
-                    <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[#f4f0ff] text-[#3b2670] transition-colors group-hover:bg-[#3b2670] group-hover:text-white">
-                        <i data-lucide="chevron-right" class="h-4 w-4"></i>
-                    </span>
-                </a>
+                        <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[#f4f0ff] text-[#3b2670] transition-colors group-hover:bg-[#3b2670] group-hover:text-white">
+                            <i data-lucide="chevron-right" class="h-4 w-4"></i>
+                        </span>
+                    </a>
+
+                    <!-- Enrolled Course 2 -->
+                    <a href="{{ route('student.classroom') }}" class="group flex items-center justify-between gap-4 rounded-xl border border-slate-200/80 bg-[#fcfbff] p-4 transition-all hover:border-[#3b2670]/40 hover:bg-white hover:shadow-sm">
+                        <div class="flex min-w-0 items-center gap-3.5">
+                            <img src="{{ asset('assets/frontend/images/hero_banner_2.jpg') }}" alt="EBI Basic To Pro" class="h-16 w-24 shrink-0 rounded-lg object-cover sm:h-18 sm:w-28">
+                            <div class="min-w-0">
+                                <span class="inline-flex rounded bg-[#f4f0ff] px-2 py-0.5 text-[11px] font-semibold text-[#3b2670]">
+                                    HSC ’28 Combo
+                                </span>
+                                <h3 class="mt-1 truncate font-display text-sm font-bold text-slate-900 group-hover:text-[#3b2670] sm:text-base">
+                                    EBI Basic To Pro 2.0 for HSC-28
+                                </h3>
+                                <p class="mt-0.5 text-xs text-slate-500">English, Bangla &amp; ICT Complete Batch</p>
+                            </div>
+                        </div>
+
+                        <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[#f4f0ff] text-[#3b2670] transition-colors group-hover:bg-[#3b2670] group-hover:text-white">
+                            <i data-lucide="chevron-right" class="h-4 w-4"></i>
+                        </span>
+                    </a>
+                @endif
             </div>
         </div>
 

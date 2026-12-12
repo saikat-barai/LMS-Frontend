@@ -201,9 +201,44 @@
                 <!-- Group 4: Store & Billing -->
                 <div>
                     <div class="px-3 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                        Store &amp; Accounts
+                        Enrollments &amp; Accounts
                     </div>
                     <nav class="space-y-1">
+                        <a href="{{ route('admin.enrollments.index') }}" class="sidebar-nav-link {{ request()->routeIs('admin.enrollments.*') ? 'is-active' : '' }}">
+                            <span class="flex items-center gap-2.5">
+                                <i data-lucide="clipboard-list" class="h-4 w-4"></i>
+                                <span>Enrollments</span>
+                            </span>
+                            <span class="rounded bg-white/10 px-1.5 py-0.5 text-[11px] font-semibold text-slate-300">
+                                {{ \Illuminate\Support\Facades\Schema::hasTable('enrollments') ? str_pad((string) \App\Models\Enrollment::count(), 2, '0', STR_PAD_LEFT) : '00' }}
+                            </span>
+                        </a>
+
+                        <a href="{{ route('admin.payments.index') }}" class="sidebar-nav-link {{ request()->routeIs('admin.payments.*') ? 'is-active' : '' }}">
+                            <span class="flex items-center gap-2.5">
+                                <i data-lucide="credit-card" class="h-4 w-4"></i>
+                                <span>Payment History</span>
+                            </span>
+                            <span class="rounded bg-white/10 px-1.5 py-0.5 text-[11px] font-semibold text-slate-300">
+                                {{ \Illuminate\Support\Facades\Schema::hasTable('student_payments') ? str_pad((string) \App\Models\StudentPayment::count(), 2, '0', STR_PAD_LEFT) : '00' }}
+                            </span>
+                        </a>
+
+                        @php
+                            $sidebarDueCount = \Illuminate\Support\Facades\Schema::hasTable('enrollments')
+                                ? \App\Models\Enrollment::where('status', '!=', 'cancelled')->where('due_amount', '>', 0)->count()
+                                : 0;
+                        @endphp
+                        <a href="{{ route('admin.due-payments.index') }}" class="sidebar-nav-link {{ request()->routeIs('admin.due-payments.*') ? 'is-active' : '' }}">
+                            <span class="flex items-center gap-2.5">
+                                <i data-lucide="alert-circle" class="h-4 w-4"></i>
+                                <span>Due Payments</span>
+                            </span>
+                            <span class="rounded {{ $sidebarDueCount > 0 ? 'bg-rose-500/20 text-rose-300' : 'bg-white/10 text-slate-300' }} px-1.5 py-0.5 text-[11px] font-bold">
+                                {{ str_pad((string) $sidebarDueCount, 2, '0', STR_PAD_LEFT) }}
+                            </span>
+                        </a>
+
                         <a href="#" class="sidebar-nav-link">
                             <span class="flex items-center gap-2.5">
                                 <i data-lucide="shopping-bag" class="h-4 w-4"></i>
@@ -211,30 +246,29 @@
                             </span>
                             <span class="rounded bg-white/10 px-1.5 py-0.5 text-[11px] font-semibold text-slate-300">06</span>
                         </a>
-
-                        <a href="#" class="sidebar-nav-link">
-                            <span class="flex items-center gap-2.5">
-                                <i data-lucide="credit-card" class="h-4 w-4"></i>
-                                <span>Payment History</span>
-                            </span>
-                        </a>
-
-                        <a href="#" class="sidebar-nav-link">
-                            <span class="flex items-center gap-2.5">
-                                <i data-lucide="alert-circle" class="h-4 w-4"></i>
-                                <span>Due Payments</span>
-                            </span>
-                            <span class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[11px] font-bold text-rose-300">42</span>
-                        </a>
                     </nav>
                 </div>
 
                 <!-- Group 5: Communication & System -->
                 <div>
                     <div class="px-3 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                        System
+                        System &amp; Pages
                     </div>
                     <nav class="space-y-1">
+                        <a href="{{ route('admin.pages.terms') }}" class="sidebar-nav-link {{ request()->routeIs('admin.pages.terms*') ? 'is-active' : '' }}">
+                            <span class="flex items-center gap-2.5">
+                                <i data-lucide="file-check-2" class="h-4 w-4"></i>
+                                <span>Terms &amp; Conditions</span>
+                            </span>
+                        </a>
+
+                        <a href="{{ route('admin.pages.refund') }}" class="sidebar-nav-link {{ request()->routeIs('admin.pages.refund*') ? 'is-active' : '' }}">
+                            <span class="flex items-center gap-2.5">
+                                <i data-lucide="rotate-ccw" class="h-4 w-4"></i>
+                                <span>Refund Policy</span>
+                            </span>
+                        </a>
+
                         <a href="#" class="sidebar-nav-link">
                             <span class="flex items-center gap-2.5">
                                 <i data-lucide="bell" class="h-4 w-4"></i>

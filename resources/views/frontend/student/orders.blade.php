@@ -1,6 +1,13 @@
 @extends('frontend.student.layout')
 
 @section('student_content')
+@php
+    $isAuthenticatedStudent = isset($student) && $student !== null;
+    $realEnrollments = $enrollments ?? collect();
+    $realPayments = $payments ?? collect();
+    $ordersTotalPaid = $isAuthenticatedStudent ? ($totalPaid ?? 0) : 18470;
+    $ordersTotalDue = $isAuthenticatedStudent ? ($totalDue ?? 0) : 1500;
+@endphp
 <div class="space-y-6">
     <!-- Page Header & Summary Badges -->
     <div class="flex flex-col justify-between gap-4 rounded-2xl border border-[#3b2670]/12 bg-white p-5 shadow-[0_8px_26px_-10px_rgba(26,19,64,0.08)] sm:flex-row sm:items-center sm:p-6">
@@ -16,11 +23,11 @@
         <div class="flex flex-wrap items-center gap-2.5">
             <div class="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-700">
                 <i data-lucide="check-circle-2" class="h-4 w-4"></i>
-                <span>Total Paid: ৳18,470</span>
+                <span>Total Paid: ৳{{ number_format($ordersTotalPaid) }}</span>
             </div>
             <div class="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-bold text-rose-600">
                 <i data-lucide="alert-circle" class="h-4 w-4"></i>
-                <span>Due: ৳1,500</span>
+                <span>Due: ৳{{ number_format($ordersTotalDue) }}</span>
             </div>
         </div>
     </div>
@@ -41,6 +48,96 @@
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
+                    @if ($isAuthenticatedStudent)
+                        @foreach ($realEnrollments->filter(fn ($enr) => (int) $enr->due_amount > 0) as $dueEnrollment)
+                            @php
+                                $dueCourse = $dueEnrollment->course;
+                            @endphp
+                            <tr class="bg-rose-50/25">
+                                <td class="py-4 pr-4">
+                                    <div class="font-display text-xs font-bold text-slate-900 sm:text-sm">#{{ $dueEnrollment->enrollment_code }}</div>
+                                    <div class="text-xs text-slate-400">{{ $dueEnrollment->enrolled_at?->format('d M Y') }}</div>
+                                </td>
+                                <td class="px-3 py-4">
+                                    <div class="font-semibold text-slate-900">{{ $dueCourse?->title ?? 'Enrolled Program' }}</div>
+                                    <div class="text-xs text-slate-500">{{ $dueCourse?->batch?->name ?? 'Zihad Academy' }}</div>
+                                </td>
+                                <td class="px-3 py-4">
+                                    <span class="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
+                                        <i data-lucide="calendar" class="h-3.5 w-3.5 text-[#3b2670]"></i>
+                                        {{ $dueEnrollment->isMonthly() ? 'Monthly Schedule' : 'Enrollment Fee' }}
+                                    </span>
+                                </td>
+                                <td class="px-3 py-4">
+                                    <span class="inline-flex rounded-md border border-slate-200 bg-white px-2.5 py-0.5 text-xs font-semibold text-slate-600">
+                                        Cash / Online
+                                    </span>
+                                </td>
+                                <td class="px-3 py-4 font-display font-bold text-rose-600">৳{{ number_format($dueEnrollment->due_amount) }}</td>
+                                <td class="px-3 py-4">
+                                    <span class="inline-flex items-center gap-1 rounded-md bg-rose-50 px-2.5 py-1 text-xs font-bold text-rose-600 ring-1 ring-rose-200/70">
+                                        <span class="h-1.5 w-1.5 rounded-full bg-rose-500"></span>
+                                        {{ ucfirst($dueEnrollment->payment_status) }}
+                                    </span>
+                                </td>
+                                <td class="py-4 pl-3 text-right">
+                                    @if ($dueCourse)
+                                        <a href="{{ route('courses.show', $dueCourse->slug) }}" class="inline-flex items-center gap-1.5 rounded-lg border border-[#3b2670]/20 bg-[#f4f0ff] px-3 py-1.5 text-xs font-semibold text-[#3b2670] transition-colors hover:bg-[#3b2670] hover:text-white">
+                                            <i data-lucide="eye" class="h-3.5 w-3.5"></i>
+                                            <span>Course</span>
+                                        </a>
+                                    @endif
+                                </td>
+                            </tr>
+                        @endforeach
+
+                        @foreach ($realPayments as $payment)
+                            <tr>
+                                <td class="py-4 pr-4">
+                                    <div class="font-display text-xs font-bold text-slate-900 sm:text-sm">#{{ $payment->invoice_no }}</div>
+                                    <div class="text-xs text-slate-400">{{ $payment->paid_at?->format('d M Y') }}</div>
+                                </td>
+                                <td class="px-3 py-4">
+                                    <div class="font-semibold text-slate-900">{{ $payment->course?->title ?? 'Course Payment' }}</div>
+                                    <div class="text-xs text-slate-500">{{ $payment->enrollment?->enrollment_code ? '#' . $payment->enrollment->enrollment_code : 'Tuition' }}</div>
+                                </td>
+                                <td class="px-3 py-4">
+                                    <span class="inline-flex items-center gap-1 rounded-md bg-[#f4f0ff] px-2.5 py-1 text-xs font-semibold text-[#3b2670]">
+                                        <i data-lucide="calendar" class="h-3.5 w-3.5"></i>
+                                        {{ $payment->payment_month ?: 'One-Time' }}
+                                    </span>
+                                </td>
+                                <td class="px-3 py-4">
+                                    <span class="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+                                        {{ strtoupper($payment->payment_method) }}
+                                    </span>
+                                </td>
+                                <td class="px-3 py-4 font-display font-bold text-slate-900">৳{{ number_format($payment->amount) }}</td>
+                                <td class="px-3 py-4">
+                                    <span class="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700">
+                                        <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+                                        {{ ucfirst($payment->status) }}
+                                    </span>
+                                </td>
+                                <td class="py-4 pl-3 text-right">
+                                    @if ($payment->course)
+                                        <a href="{{ route('courses.show', $payment->course->slug) }}" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-[#3b2670] hover:text-[#3b2670]">
+                                            <i data-lucide="eye" class="h-3.5 w-3.5"></i>
+                                            <span>Course</span>
+                                        </a>
+                                    @endif
+                                </td>
+                            </tr>
+                        @endforeach
+
+                        @if ($realEnrollments->filter(fn ($enr) => (int) $enr->due_amount > 0)->isEmpty() && $realPayments->isEmpty())
+                            <tr>
+                                <td colspan="7" class="py-10 text-center text-xs sm:text-sm text-slate-500">
+                                    No payments or due invoices recorded on your account yet.
+                                </td>
+                            </tr>
+                        @endif
+                    @else
                     <!-- Row 1: Due Payment -->
                     <tr class="bg-rose-50/25">
                         <td class="py-4 pr-4">
@@ -222,6 +319,7 @@
                             </a>
                         </td>
                     </tr>
+                    @endif
                 </tbody>
             </table>
         </div>

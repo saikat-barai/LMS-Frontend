@@ -187,10 +187,19 @@
                 <!-- 3. Legal & Policies -->
                 <div>
                     <h4 class="font-display text-base font-semibold tracking-wide text-white sm:text-[1.05rem]">Legal &amp; Policy</h4>
+                    @php
+                        $activePolicySlugs = \Illuminate\Support\Facades\Schema::hasTable('policy_pages')
+                            ? \App\Models\PolicyPage::query()->where('status', \App\Enums\ClassStatus::Active)->pluck('slug')->all()
+                            : [\App\Models\PolicyPage::SLUG_TERMS, \App\Models\PolicyPage::SLUG_REFUND];
+                    @endphp
                     <ul class="mt-4 space-y-2.5">
-                        <li><a href="#" class="text-[0.95rem] text-slate-300/90 transition-colors hover:text-white">Terms &amp; Conditions</a></li>
+                        @if (in_array(\App\Models\PolicyPage::SLUG_TERMS, $activePolicySlugs, true))
+                            <li><a href="{{ route('policies.terms') }}" class="text-[0.95rem] text-slate-300/90 transition-colors hover:text-white">Terms &amp; Conditions</a></li>
+                        @endif
+                        @if (in_array(\App\Models\PolicyPage::SLUG_REFUND, $activePolicySlugs, true))
+                            <li><a href="{{ route('policies.refund') }}" class="text-[0.95rem] text-slate-300/90 transition-colors hover:text-white">Refund Policy</a></li>
+                        @endif
                         <li><a href="#" class="text-[0.95rem] text-slate-300/90 transition-colors hover:text-white">Privacy Policy</a></li>
-                        <li><a href="#" class="text-[0.95rem] text-slate-300/90 transition-colors hover:text-white">Refund Policy</a></li>
                         <li><a href="#" class="text-[0.95rem] text-slate-300/90 transition-colors hover:text-white">Help &amp; FAQ</a></li>
                     </ul>
                 </div>

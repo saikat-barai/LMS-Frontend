@@ -58,6 +58,16 @@ class Batch extends Model
     }
 
     /**
+     * Students belonging to this batch.
+     *
+     * @return HasMany<Student, $this>
+     */
+    public function students(): HasMany
+    {
+        return $this->hasMany(Student::class, 'batch_id');
+    }
+
+    /**
      * Get the full public URL of the batch image, if present.
      */
     public function imageUrl(): ?string
