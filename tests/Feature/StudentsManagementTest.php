@@ -469,3 +469,93 @@ it('tracks multi-month due amounts, toggles skipped months, and deletes mistaken
         ->assertSee('Monthly Tuition Calendar')
         ->assertSee('Month-by-Month Ledger List');
 });
+
+it('registers a student from frontend and lists them in backend students module', function () {
+    $admin = createStudentAdmin();
+    $data = createStudentAcademicData();
+
+    $this->get(route('student.register'))
+        ->assertOk()
+        ->assertSee('Class 10')
+        ->assertSee('Batch 26');
+
+    $response = $this->post(route('student.register.store'), [
+        'name' => 'Sadia Rahman',
+        'phone' => '01755667788',
+        'guardian_phone' => '01855667788',
+        'whatsapp_number' => '01755667788',
+        'email' => 'sadia@example.com',
+        'date_of_birth' => '2009-03-10',
+        'gender' => 'female',
+        'class_id' => $data['academicClass']->id,
+        'batch_id' => $data['batch']->id,
+        'institution' => 'Holy Cross College',
+        'address' => 'Tejgaon, Dhaka',
+        'password' => 'secret123',
+        'password_confirmation' => 'secret123',
+        'profile_image' => UploadedFile::fake()->image('sadia.jpg', 250, 250),
+    ]);
+
+    $response->assertRedirect(route('student.dashboard'));
+
+    $student = Student::query()->where('phone', '01755667788')->first();
+    expect($student)->not->toBeNull();
+    expect($student->student_code)->toStartWith('ZA-');
+    expect($student->profile_image)->toEndWith('.webp');
+    expect(auth('student')->id())->toBe($student->id);
+
+    if ($student->profile_image && file_exists(public_path($student->profile_image))) {
+        @unlink(public_path($student->profile_image));
+    }
+
+    // Frontend dashboard displays registered student
+    $this->get(route('student.dashboard'))
+        ->assertOk()
+        ->assertSee('Sadia Rahman')
+        ->assertSee('#'.$student->student_code);
+
+    // Backend Admin Students list immediately displays newly registered student
+    $this->actingAs($admin, 'admin')
+        ->get(route('admin.students.index'))
+        ->assertOk()
+        ->assertSee('Sadia Rahman')
+        ->assertSee('01755667788')
+        ->assertSee('#'.$student->student_code);
+
+    // Logout and log back in via phone
+    $this->post(route('student.logout'))
+        ->assertRedirect(route('student.login'));
+
+    expect(auth('student')->check())->toBeFalse();
+
+    $this->post(route('student.login.submit'), [
+        'identity' => '01755667788',
+        'password' => 'secret123',
+    ])->assertRedirect(route('student.dashboard'));
+
+    expect(auth('student')->id())->toBe($student->id);
+
+    // Student without profile photo shows 2-letter initials instead of dummy photo
+    $noPhotoStudent = Student::query()->create([
+        'student_code' => 'ZA-26099',
+        'name' => 'Md Ataur',
+        'phone' => '01766554433',
+        'guardian_phone' => '01866554433',
+        'whatsapp_number' => '01766554433',
+        'gender' => 'male',
+        'class_id' => $data['academicClass']->id,
+        'batch_id' => $data['batch']->id,
+        'institution' => 'Dhaka College',
+        'address' => 'Dhaka',
+        'profile_image' => null,
+        'password' => 'secret123',
+        'status' => ClassStatus::Active->value,
+    ]);
+
+    $this->actingAs($noPhotoStudent, 'student')
+        ->get(route('student.profile'))
+        ->assertOk()
+        ->assertSee('Md Ataur')
+        ->assertSee('MD')
+        ->assertDontSee('instructor-niaz.jpg');
+});

@@ -16,7 +16,14 @@
                 </div>
 
                 <!-- Registration Form -->
-                <form action="{{ route('student.dashboard') }}" method="GET" enctype="multipart/form-data" class="mt-7 space-y-5">
+                @if ($errors->any())
+                    <div class="mt-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-700">
+                        Please fix the highlighted fields below and try again.
+                    </div>
+                @endif
+
+                <form action="{{ route('student.register.store') }}" method="POST" enctype="multipart/form-data" class="mt-7 space-y-5">
+                    @csrf
 
                     <!-- Larger Profile Image Upload with Remove Option -->
                     <div class="flex flex-col items-center justify-between gap-4 rounded-xl border border-[#3b2670]/12 bg-[#f9f7ff] p-4 sm:flex-row sm:px-5">
@@ -64,11 +71,15 @@
                                     id="reg-name"
                                     name="name"
                                     type="text"
+                                    value="{{ old('name') }}"
                                     required
                                     placeholder="Enter student full name"
                                     class="w-full rounded-lg border border-slate-200 bg-slate-50/60 py-2.5 pl-10 pr-3.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition-colors focus:border-[#6d28d9] focus:bg-white"
                                 >
                             </div>
+                            @error('name')
+                                <p class="mt-1 text-xs font-medium text-rose-600">{{ $message }}</p>
+                            @enderror
                         </div>
 
                         <div>
@@ -83,11 +94,15 @@
                                     id="reg-phone"
                                     name="phone"
                                     type="tel"
+                                    value="{{ old('phone') }}"
                                     required
                                     placeholder="017XXXXXXXX"
                                     class="w-full rounded-lg border border-slate-200 bg-slate-50/60 py-2.5 pl-10 pr-3.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition-colors focus:border-[#6d28d9] focus:bg-white"
                                 >
                             </div>
+                            @error('phone')
+                                <p class="mt-1 text-xs font-medium text-rose-600">{{ $message }}</p>
+                            @enderror
                         </div>
                     </div>
 
@@ -105,11 +120,15 @@
                                     id="reg-guardian-phone"
                                     name="guardian_phone"
                                     type="tel"
+                                    value="{{ old('guardian_phone') }}"
                                     required
                                     placeholder="018XXXXXXXX (Father/Mother)"
                                     class="w-full rounded-lg border border-slate-200 bg-slate-50/60 py-2.5 pl-10 pr-3.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition-colors focus:border-[#6d28d9] focus:bg-white"
                                 >
                             </div>
+                            @error('guardian_phone')
+                                <p class="mt-1 text-xs font-medium text-rose-600">{{ $message }}</p>
+                            @enderror
                         </div>
 
                         <div>
@@ -124,11 +143,15 @@
                                     id="reg-whatsapp"
                                     name="whatsapp_number"
                                     type="tel"
+                                    value="{{ old('whatsapp_number') }}"
                                     required
                                     placeholder="017XXXXXXXX (WhatsApp)"
                                     class="w-full rounded-lg border border-slate-200 bg-slate-50/60 py-2.5 pl-10 pr-3.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition-colors focus:border-[#6d28d9] focus:bg-white"
                                 >
                             </div>
+                            @error('whatsapp_number')
+                                <p class="mt-1 text-xs font-medium text-rose-600">{{ $message }}</p>
+                            @enderror
                         </div>
                     </div>
 
@@ -146,10 +169,14 @@
                                     id="reg-email"
                                     name="email"
                                     type="email"
+                                    value="{{ old('email') }}"
                                     placeholder="student@example.com"
                                     class="w-full rounded-lg border border-slate-200 bg-slate-50/60 py-2.5 pl-10 pr-3.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition-colors focus:border-[#6d28d9] focus:bg-white"
                                 >
                             </div>
+                            @error('email')
+                                <p class="mt-1 text-xs font-medium text-rose-600">{{ $message }}</p>
+                            @enderror
                         </div>
 
                         <div>
@@ -164,10 +191,14 @@
                                     id="reg-dob"
                                     name="date_of_birth"
                                     type="date"
+                                    value="{{ old('date_of_birth') }}"
                                     required
                                     class="w-full rounded-lg border border-slate-200 bg-slate-50/60 py-2.5 pl-10 pr-3 text-sm text-slate-900 outline-none transition-colors focus:border-[#6d28d9] focus:bg-white"
                                 >
                             </div>
+                            @error('date_of_birth')
+                                <p class="mt-1 text-xs font-medium text-rose-600">{{ $message }}</p>
+                            @enderror
                         </div>
 
                         <div>
@@ -185,15 +216,18 @@
                                     class="w-full rounded-lg border border-slate-200 bg-slate-50/60 py-2.5 pl-10 pr-8 text-sm text-slate-900 outline-none transition-colors focus:border-[#6d28d9] focus:bg-white"
                                 >
                                     <option value="">Select Gender</option>
-                                    <option value="male">Male</option>
-                                    <option value="female">Female</option>
-                                    <option value="other">Other</option>
+                                    <option value="male" @selected(old('gender') === 'male')>Male</option>
+                                    <option value="female" @selected(old('gender') === 'female')>Female</option>
+                                    <option value="other" @selected(old('gender') === 'other')>Other</option>
                                 </select>
                             </div>
+                            @error('gender')
+                                <p class="mt-1 text-xs font-medium text-rose-600">{{ $message }}</p>
+                            @enderror
                         </div>
                     </div>
 
-                    <!-- Row 4: Current Class (Required) & Batch (Not Required) -->
+                    <!-- Row 4: Current Class (Required) & Batch (Optional) -->
                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div>
                             <label for="reg-class" class="block text-xs font-semibold text-slate-700 sm:text-sm">
@@ -205,21 +239,21 @@
                                 </span>
                                 <select
                                     id="reg-class"
-                                    name="student_class"
+                                    name="class_id"
                                     required
                                     class="w-full rounded-lg border border-slate-200 bg-slate-50/60 py-2.5 pl-10 pr-8 text-sm text-slate-900 outline-none transition-colors focus:border-[#6d28d9] focus:bg-white"
                                 >
                                     <option value="">Select Class</option>
-                                    <option value="class-6">Class 6</option>
-                                    <option value="class-7">Class 7</option>
-                                    <option value="class-8">Class 8</option>
-                                    <option value="class-9">Class 9</option>
-                                    <option value="class-10">Class 10 (SSC)</option>
-                                    <option value="class-11">Class 11 (HSC 1st Year)</option>
-                                    <option value="class-12">Class 12 (HSC 2nd Year)</option>
-                                    <option value="admission">University / Medical Admission</option>
+                                    @foreach ($classes as $classItem)
+                                        <option value="{{ $classItem->id }}" @selected((int) old('class_id') === (int) $classItem->id)>
+                                            {{ $classItem->name }}
+                                        </option>
+                                    @endforeach
                                 </select>
                             </div>
+                            @error('class_id')
+                                <p class="mt-1 text-xs font-medium text-rose-600">{{ $message }}</p>
+                            @enderror
                         </div>
 
                         <div>
@@ -232,18 +266,24 @@
                                 </span>
                                 <select
                                     id="reg-batch"
-                                    name="batch"
+                                    name="batch_id"
                                     class="w-full rounded-lg border border-slate-200 bg-slate-50/60 py-2.5 pl-10 pr-8 text-sm text-slate-900 outline-none transition-colors focus:border-[#6d28d9] focus:bg-white"
                                 >
-                                    <option value="" selected>Default / Select Batch</option>
-                                    <option value="hsc-27">HSC 27</option>
-                                    <option value="hsc-28">HSC 28</option>
-                                    <option value="ssc-26">SSC 26</option>
-                                    <option value="ssc-27">SSC 27</option>
-                                    <option value="class-9">Class 9 Batch</option>
-                                    <option value="class-8">Class 8 Batch</option>
+                                    <option value="">Default / Select Batch</option>
+                                    @foreach ($batches as $batchItem)
+                                        <option
+                                            value="{{ $batchItem->id }}"
+                                            data-class-id="{{ $batchItem->class_id }}"
+                                            @selected((int) old('batch_id') === (int) $batchItem->id)
+                                        >
+                                            {{ $batchItem->name }}@if ($batchItem->academicClass) ({{ $batchItem->academicClass->name }})@endif
+                                        </option>
+                                    @endforeach
                                 </select>
                             </div>
+                            @error('batch_id')
+                                <p class="mt-1 text-xs font-medium text-rose-600">{{ $message }}</p>
+                            @enderror
                         </div>
                     </div>
 
@@ -261,11 +301,15 @@
                                     id="reg-institution"
                                     name="institution"
                                     type="text"
+                                    value="{{ old('institution') }}"
                                     required
                                     placeholder="e.g. Notre Dame College, Dhaka"
                                     class="w-full rounded-lg border border-slate-200 bg-slate-50/60 py-2.5 pl-10 pr-3.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition-colors focus:border-[#6d28d9] focus:bg-white"
                                 >
                             </div>
+                            @error('institution')
+                                <p class="mt-1 text-xs font-medium text-rose-600">{{ $message }}</p>
+                            @enderror
                         </div>
 
                         <div>
@@ -280,11 +324,15 @@
                                     id="reg-address"
                                     name="address"
                                     type="text"
+                                    value="{{ old('address') }}"
                                     required
                                     placeholder="House/Road, Area, District"
                                     class="w-full rounded-lg border border-slate-200 bg-slate-50/60 py-2.5 pl-10 pr-3.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition-colors focus:border-[#6d28d9] focus:bg-white"
                                 >
                             </div>
+                            @error('address')
+                                <p class="mt-1 text-xs font-medium text-rose-600">{{ $message }}</p>
+                            @enderror
                         </div>
                     </div>
 
@@ -315,6 +363,9 @@
                                     <i data-lucide="eye" class="h-4 w-4"></i>
                                 </button>
                             </div>
+                            @error('password')
+                                <p class="mt-1 text-xs font-medium text-rose-600">{{ $message }}</p>
+                            @enderror
                         </div>
 
                         <div>
@@ -421,6 +472,30 @@
                         }
                     });
                 }
+            }
+
+            // Filter Batches by Selected Class
+            const classSelect = document.getElementById('reg-class');
+            const batchSelect = document.getElementById('reg-batch');
+            if (classSelect && batchSelect) {
+                const filterBatchesByClass = () => {
+                    const selectedClassId = classSelect.value;
+                    Array.from(batchSelect.options).forEach((option) => {
+                        if (!option.value) {
+                            option.hidden = false;
+                            return;
+                        }
+                        const batchClassId = option.getAttribute('data-class-id') || '';
+                        const visible = !selectedClassId || !batchClassId || batchClassId === selectedClassId;
+                        option.hidden = !visible;
+                        if (!visible && option.selected) {
+                            batchSelect.value = '';
+                        }
+                    });
+                };
+
+                classSelect.addEventListener('change', filterBatchesByClass);
+                filterBatchesByClass();
             }
         });
     </script>

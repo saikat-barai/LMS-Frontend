@@ -1,6 +1,15 @@
 @extends('frontend.student.layout')
 
 @section('student_content')
+@php
+    $profileStudent = Auth::guard('student')->user()?->loadMissing(['academicClass', 'batch']);
+    $profileName = $profileStudent?->name ?? 'Tasnim Mahi';
+    $profileAvatar = $profileStudent?->profileImageUrl();
+    $profileInitials = strtoupper(mb_substr(trim($profileName), 0, 2));
+    $profileGender = $profileStudent?->gender ?? 'male';
+    $profileClassId = $profileStudent?->class_id;
+    $profileBatchId = $profileStudent?->batch_id;
+@endphp
 <div class="space-y-6">
     <!-- Personal Profile Settings Card -->
     <div class="rounded-2xl border border-[#3b2670]/12 bg-white p-5 shadow-[0_8px_26px_-10px_rgba(26,19,64,0.08)] sm:p-6">
@@ -16,8 +25,20 @@
 
             <!-- Larger Avatar Upload Preview -->
             <div class="flex items-center gap-3.5">
-                <div class="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-[#3b2670]/25 bg-slate-100 text-[#3b2670] shadow-sm sm:h-24 sm:w-24">
-                    <img id="edit-profile-img" data-default-src="{{ asset('assets/frontend/images/instructor-niaz.jpg') }}" src="{{ asset('assets/frontend/images/instructor-niaz.jpg') }}" alt="Tasnim Mahi" class="h-full w-full object-cover">
+                <div class="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-[#3b2670]/25 bg-[#f4f0ff] text-[#3b2670] shadow-sm sm:h-24 sm:w-24">
+                    <img
+                        id="edit-profile-img"
+                        data-default-src="{{ $profileAvatar ?? '' }}"
+                        src="{{ $profileAvatar ?? '' }}"
+                        alt="{{ $profileName }}"
+                        class="{{ $profileAvatar ? '' : 'hidden' }} h-full w-full object-cover"
+                    >
+                    <span
+                        id="edit-profile-initials"
+                        class="{{ $profileAvatar ? 'hidden' : '' }} font-display text-2xl font-extrabold tracking-tight text-[#3b2670] sm:text-3xl"
+                    >
+                        {{ $profileInitials }}
+                    </span>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                     <label class="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#3b2670]/20 bg-[#f4f0ff] px-3.5 py-2 text-xs font-semibold text-[#3b2670] transition-colors hover:bg-[#3b2670] hover:text-white">
@@ -44,7 +65,7 @@
                     <input
                         type="text"
                         required
-                        value="Tasnim Mahi"
+                        value="{{ $profileName }}"
                         class="mt-1.5 w-full rounded-lg border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition-colors focus:border-[#6d28d9] focus:bg-white">
                 </div>
 
@@ -53,7 +74,7 @@
                     <input
                         type="tel"
                         required
-                        value="01712-345678"
+                        value="{{ $profileStudent?->phone ?? '01712-345678' }}"
                         class="mt-1.5 w-full rounded-lg border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition-colors focus:border-[#6d28d9] focus:bg-white">
                 </div>
             </div>
@@ -65,7 +86,7 @@
                     <input
                         type="tel"
                         required
-                        value="01819-000000"
+                        value="{{ $profileStudent?->guardian_phone ?? '01819-000000' }}"
                         class="mt-1.5 w-full rounded-lg border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition-colors focus:border-[#6d28d9] focus:bg-white">
                 </div>
 
@@ -74,7 +95,7 @@
                     <input
                         type="tel"
                         required
-                        value="01712-345678"
+                        value="{{ $profileStudent?->whatsapp_number ?? '01712-345678' }}"
                         class="mt-1.5 w-full rounded-lg border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition-colors focus:border-[#6d28d9] focus:bg-white">
                 </div>
             </div>
@@ -85,7 +106,7 @@
                     <label class="block text-xs font-semibold text-slate-700 sm:text-sm">Email Address</label>
                     <input
                         type="email"
-                        value="tasnim.mahi@example.com"
+                        value="{{ $profileStudent?->email ?? '' }}"
                         class="mt-1.5 w-full rounded-lg border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition-colors focus:border-[#6d28d9] focus:bg-white">
                 </div>
 
@@ -94,16 +115,16 @@
                     <input
                         type="date"
                         required
-                        value="2009-05-14"
+                        value="{{ $profileStudent?->date_of_birth?->format('Y-m-d') ?? '2009-05-14' }}"
                         class="mt-1.5 w-full rounded-lg border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition-colors focus:border-[#6d28d9] focus:bg-white">
                 </div>
 
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 sm:text-sm">Gender <span class="text-rose-500">*</span></label>
                     <select required class="mt-1.5 w-full rounded-lg border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition-colors focus:border-[#6d28d9] focus:bg-white">
-                        <option value="male" selected>Male</option>
-                        <option value="female">Female</option>
-                        <option value="other">Other</option>
+                        <option value="male" @selected($profileGender === 'male')>Male</option>
+                        <option value="female" @selected($profileGender === 'female')>Female</option>
+                        <option value="other" @selected($profileGender === 'other')>Other</option>
                     </select>
                 </div>
             </div>
@@ -113,12 +134,12 @@
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 sm:text-sm">Current Class <span class="text-rose-500">*</span></label>
                     <select required class="mt-1.5 w-full rounded-lg border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition-colors focus:border-[#6d28d9] focus:bg-white">
-                        <option value="class-8">Class 8</option>
-                        <option value="class-9">Class 9</option>
-                        <option value="class-10">Class 10 (SSC)</option>
-                        <option value="class-11" selected>Class 11 (HSC 1st Year)</option>
-                        <option value="class-12">Class 12 (HSC 2nd Year)</option>
-                        <option value="admission">University / Medical Admission</option>
+                        <option value="">Select Class</option>
+                        @foreach (($classes ?? collect()) as $classItem)
+                            <option value="{{ $classItem->id }}" @selected((int) $profileClassId === (int) $classItem->id)>
+                                {{ $classItem->name }}
+                            </option>
+                        @endforeach
                     </select>
                 </div>
 
@@ -126,10 +147,11 @@
                     <label class="block text-xs font-semibold text-slate-700 sm:text-sm">Batch</label>
                     <select class="mt-1.5 w-full rounded-lg border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition-colors focus:border-[#6d28d9] focus:bg-white">
                         <option value="">Default / None</option>
-                        <option value="hsc-27">HSC 27 Batch</option>
-                        <option value="hsc-28" selected>HSC 28 Batch</option>
-                        <option value="ssc-26">SSC 26 Batch</option>
-                        <option value="ssc-27">SSC 27 Batch</option>
+                        @foreach (($batches ?? collect()) as $batchItem)
+                            <option value="{{ $batchItem->id }}" @selected((int) $profileBatchId === (int) $batchItem->id)>
+                                {{ $batchItem->name }}
+                            </option>
+                        @endforeach
                     </select>
                 </div>
             </div>
@@ -141,7 +163,7 @@
                     <input
                         type="text"
                         required
-                        value="Notre Dame College, Dhaka"
+                        value="{{ $profileStudent?->institution ?? 'Notre Dame College, Dhaka' }}"
                         class="mt-1.5 w-full rounded-lg border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition-colors focus:border-[#6d28d9] focus:bg-white">
                 </div>
 
@@ -150,7 +172,7 @@
                     <input
                         type="text"
                         required
-                        value="House 14, Road 07, Dhanmondi, Dhaka-1205"
+                        value="{{ $profileStudent?->address ?? 'House 14, Road 07, Dhanmondi, Dhaka-1205' }}"
                         class="mt-1.5 w-full rounded-lg border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition-colors focus:border-[#6d28d9] focus:bg-white">
                 </div>
             </div>
@@ -212,10 +234,11 @@
     document.addEventListener('DOMContentLoaded', () => {
         const fileInput = document.getElementById('edit-profile-input');
         const previewImg = document.getElementById('edit-profile-img');
+        const initialsEl = document.getElementById('edit-profile-initials');
         const removeBtn = document.getElementById('remove-edit-profile-img');
 
         if (fileInput && previewImg) {
-            const defaultSrc = previewImg.getAttribute('data-default-src');
+            const defaultSrc = previewImg.getAttribute('data-default-src') || '';
 
             fileInput.addEventListener('change', (e) => {
                 const file = e.target.files && e.target.files[0];
@@ -223,6 +246,8 @@
                 const reader = new FileReader();
                 reader.onload = (ev) => {
                     previewImg.src = ev.target.result;
+                    previewImg.classList.remove('hidden');
+                    if (initialsEl) initialsEl.classList.add('hidden');
                     if (removeBtn) {
                         removeBtn.classList.remove('hidden');
                         removeBtn.classList.add('inline-flex');
@@ -235,6 +260,13 @@
                 removeBtn.addEventListener('click', () => {
                     fileInput.value = '';
                     previewImg.src = defaultSrc;
+                    if (defaultSrc) {
+                        previewImg.classList.remove('hidden');
+                        if (initialsEl) initialsEl.classList.add('hidden');
+                    } else {
+                        previewImg.classList.add('hidden');
+                        if (initialsEl) initialsEl.classList.remove('hidden');
+                    }
                     removeBtn.classList.add('hidden');
                     removeBtn.classList.remove('inline-flex');
                 });

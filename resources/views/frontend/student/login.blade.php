@@ -20,7 +20,8 @@
                 </div>
 
                 <!-- Login Form -->
-                <form action="{{ route('student.dashboard') }}" method="GET" class="mt-6 space-y-4 sm:space-y-5">
+                <form action="{{ route('student.login.submit') }}" method="POST" class="mt-6 space-y-4 sm:space-y-5">
+                    @csrf
                     <!-- Phone or Email -->
                     <div>
                         <label for="login-identity" class="block text-xs font-semibold text-slate-700 sm:text-sm">
@@ -34,11 +35,15 @@
                                 id="login-identity"
                                 name="identity"
                                 type="text"
+                                value="{{ old('identity') }}"
                                 required
                                 placeholder="017XXXXXXXX or student@example.com"
                                 class="w-full rounded-lg border border-slate-200 bg-slate-50/60 py-2.5 pl-10 pr-4 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition-colors focus:border-[#6d28d9] focus:bg-white"
                             >
                         </div>
+                        @error('identity')
+                            <p class="mt-1 text-xs font-medium text-rose-600">{{ $message }}</p>
+                        @enderror
                     </div>
 
                     <!-- Password -->

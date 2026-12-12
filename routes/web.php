@@ -14,7 +14,10 @@ Route::get('/products', [ProductsController::class, 'index'])->name('products');
 
 Route::prefix('student')->name('student.')->controller(StudentsController::class)->group(function () {
     Route::get('/login', 'login')->name('login');
+    Route::post('/login', 'authenticate')->name('login.submit');
+    Route::post('/logout', 'logout')->name('logout');
     Route::get('/register', 'register')->name('register');
+    Route::post('/register', 'registerStore')->name('register.store');
     Route::get('/dashboard', 'dashboard')->name('dashboard');
     Route::get('/courses', 'courses')->name('courses');
     Route::get('/exams', 'exams')->name('exams');

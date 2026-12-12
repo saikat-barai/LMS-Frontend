@@ -1,6 +1,18 @@
 @extends('frontend.master')
 
 @section('content')
+@php
+    $portalStudent = Auth::guard('student')->user()?->loadMissing(['academicClass', 'batch']);
+    $studentDisplayName = $portalStudent?->name ?? 'Tasnim Mahi';
+    $studentDisplayCode = $portalStudent ? '#'.$portalStudent->student_code : '#ZA-28041';
+    $studentClassBatch = $portalStudent
+        ? trim(($portalStudent->academicClass?->name ?? 'Student').($portalStudent->batch ? ' • '.$portalStudent->batch->name : ''))
+        : 'HSC ’28 Batch (Science)';
+    $studentInstitution = $portalStudent?->institution ?? 'Notre Dame College, Dhaka';
+    $studentAvatar = $portalStudent?->profileImageUrl();
+    $studentInitials = strtoupper(mb_substr(trim($studentDisplayName), 0, 2));
+@endphp
+
     <!-- ==================== STUDENT PORTAL LAYOUT ==================== -->
     <section class="relative min-h-screen overflow-hidden bg-soft-gradient pb-16 pt-24 sm:pb-20 sm:pt-28 lg:pb-24 lg:pt-32">
         <!-- Ambient Glows -->
@@ -8,6 +20,12 @@
         <div class="pointer-events-none absolute -right-24 top-1/3 h-80 w-80 rounded-full bg-primary/8 blur-[100px]"></div>
 
         <div class="container-lms relative z-10">
+            @if (session('success'))
+                <div class="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800 shadow-xs sm:text-sm">
+                    {{ session('success') }}
+                </div>
+            @endif
+
             <!-- Student Top Profile Banner -->
             <div class="relative overflow-hidden rounded-2xl border border-[#3b2670]/15 bg-gradient-to-r from-[#1a1340] via-[#2a1c58] to-[#3b2670] p-5 text-white shadow-[0_16px_38px_-14px_rgba(26,19,64,0.4)] sm:p-6 lg:px-8 lg:py-6">
                 <div class="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-[#8b5cf6]/20 blur-3xl"></div>
@@ -17,29 +35,37 @@
                     <!-- Student Info -->
                     <div class="flex items-center gap-3.5 sm:gap-4">
                         <div class="relative h-14 w-14 shrink-0 rounded-full bg-white p-0.5 shadow-md ring-2 ring-purple-300/35 sm:h-16 sm:w-16">
-                            <img src="{{ asset('assets/frontend/images/instructor-niaz.jpg') }}" alt="Tasnim Mahi" class="h-full w-full rounded-full object-cover">
+                            @if ($studentAvatar)
+                                <img src="{{ $studentAvatar }}" alt="{{ $studentDisplayName }}" class="h-full w-full rounded-full object-cover">
+                            @else
+                                <div class="grid h-full w-full place-items-center rounded-full bg-gradient-to-br from-[#f4f0ff] to-[#e9e1ff] font-display text-lg font-extrabold tracking-tight text-[#3b2670] sm:text-xl">
+                                    {{ $studentInitials }}
+                                </div>
+                            @endif
                             <span class="absolute bottom-0.5 right-0.5 h-3.5 w-3.5 rounded-full border-2 border-[#1a1340] bg-emerald-400" title="Online"></span>
                         </div>
 
                         <div class="min-w-0">
                             <div class="flex flex-wrap items-center gap-2">
-                                <h1 class=" truncate font-display text-lg font-bold tracking-tight text-white sm:text-xl">
-                                    Tasnim Mahi
+                                <h1 class="truncate font-display text-lg font-bold tracking-tight text-white sm:text-xl">
+                                    {{ $studentDisplayName }}
                                 </h1>
                                 <span class="inline-flex items-center rounded-md border border-purple-300/25 bg-white/10 px-2 py-0.5 text-[11px] font-semibold text-purple-200">
-                                    ID: #ZA-28041
+                                    ID: {{ $studentDisplayCode }}
                                 </span>
                             </div>
                             <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-purple-200/85 sm:text-sm">
                                 <span class="inline-flex items-center gap-1">
                                     <i data-lucide="graduation-cap" class="h-3.5 w-3.5 text-purple-300"></i>
-                                    HSC ’28 Batch (Science)
+                                    {{ $studentClassBatch }}
                                 </span>
-                                <span class="hidden text-white/25 sm:inline">•</span>
-                                <span class="inline-flex items-center gap-1">
-                                    <i data-lucide="building-2" class="h-3.5 w-3.5 text-purple-300"></i>
-                                    Notre Dame College, Dhaka
-                                </span>
+                                @if ($studentInstitution)
+                                    <span class="hidden text-white/25 sm:inline">•</span>
+                                    <span class="inline-flex items-center gap-1">
+                                        <i data-lucide="building-2" class="h-3.5 w-3.5 text-purple-300"></i>
+                                        {{ $studentInstitution }}
+                                    </span>
+                                @endif
                             </div>
                         </div>
                     </div>
@@ -50,10 +76,20 @@
                             <i data-lucide="compass" class="h-4 w-4"></i>
                             <span>Explore Courses</span>
                         </a>
-                        <a href="{{ route('student.login') }}" class="inline-flex items-center gap-1.5 rounded-lg border border-rose-400/30 bg-rose-500/15 px-3.5 py-2 text-xs font-semibold text-rose-200 transition-all hover:bg-rose-500/25 hover:text-white sm:text-sm">
-                            <i data-lucide="log-out" class="h-4 w-4"></i>
-                            <span>Logout</span>
-                        </a>
+                        @if ($portalStudent)
+                            <form action="{{ route('student.logout') }}" method="POST" class="inline">
+                                @csrf
+                                <button type="submit" class="inline-flex items-center gap-1.5 rounded-lg border border-rose-400/30 bg-rose-500/15 px-3.5 py-2 text-xs font-semibold text-rose-200 transition-all hover:bg-rose-500/25 hover:text-white sm:text-sm">
+                                    <i data-lucide="log-out" class="h-4 w-4"></i>
+                                    <span>Logout</span>
+                                </button>
+                            </form>
+                        @else
+                            <a href="{{ route('student.login') }}" class="inline-flex items-center gap-1.5 rounded-lg border border-rose-400/30 bg-rose-500/15 px-3.5 py-2 text-xs font-semibold text-rose-200 transition-all hover:bg-rose-500/25 hover:text-white sm:text-sm">
+                                <i data-lucide="log-out" class="h-4 w-4"></i>
+                                <span>Logout</span>
+                            </a>
+                        @endif
                     </div>
                 </div>
             </div>
