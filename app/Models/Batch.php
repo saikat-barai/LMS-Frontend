@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\ClassStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Batch extends Model
 {
@@ -44,6 +45,16 @@ class Batch extends Model
     public function academicClass(): BelongsTo
     {
         return $this->belongsTo(AcademicClass::class, 'class_id');
+    }
+
+    /**
+     * Courses and combos belonging to this batch.
+     *
+     * @return HasMany<Course, $this>
+     */
+    public function courses(): HasMany
+    {
+        return $this->hasMany(Course::class, 'batch_id');
     }
 
     /**

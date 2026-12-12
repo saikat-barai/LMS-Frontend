@@ -16,6 +16,12 @@
                 </div>
 
                 <!-- Registration Form -->
+                @if (session('info'))
+                    <div class="mt-5 rounded-xl border border-purple-200 bg-purple-50 px-4 py-3 text-xs font-semibold text-[#3b2670]">
+                        {{ session('info') }}
+                    </div>
+                @endif
+
                 @if ($errors->any())
                     <div class="mt-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-700">
                         Please fix the highlighted fields below and try again.
@@ -24,6 +30,12 @@
 
                 <form action="{{ route('student.register.store') }}" method="POST" enctype="multipart/form-data" class="mt-7 space-y-5">
                     @csrf
+                    @php
+                        $registerRedirect = old('redirect', $redirectUrl ?? request()->query('redirect'));
+                    @endphp
+                    @if (! empty($registerRedirect))
+                        <input type="hidden" name="redirect" value="{{ $registerRedirect }}">
+                    @endif
 
                     <!-- Larger Profile Image Upload with Remove Option -->
                     <div class="flex flex-col items-center justify-between gap-4 rounded-xl border border-[#3b2670]/12 bg-[#f9f7ff] p-4 sm:flex-row sm:px-5">
@@ -409,7 +421,7 @@
                 <div class="mt-6 border-t border-slate-100 pt-5 text-center">
                     <p class="text-xs text-slate-600 sm:text-sm">
                         Already have an account?
-                        <a href="{{ route('student.login') }}" class="font-semibold text-[#3b2670] underline-offset-4 hover:text-[#7c3aed] hover:underline">
+                        <a href="{{ ! empty($registerRedirect) ? route('student.login', ['redirect' => $registerRedirect]) : route('student.login') }}" class="font-semibold text-[#3b2670] underline-offset-4 hover:text-[#7c3aed] hover:underline">
                             Sign In Here
                         </a>
                     </p>

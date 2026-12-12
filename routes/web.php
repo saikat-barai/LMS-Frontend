@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/courses', [CoursesController::class, 'index'])->name('courses');
+Route::get('/courses/{course:slug}', [CoursesController::class, 'show'])->name('courses.show');
+Route::post('/courses/{course:slug}/enroll', [CoursesController::class, 'enroll'])->name('courses.enroll');
 Route::get('/instructors', [InstructorsController::class, 'index'])->name('instructors');
 Route::get('/products', [ProductsController::class, 'index'])->name('products');
 

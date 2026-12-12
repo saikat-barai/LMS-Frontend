@@ -104,7 +104,11 @@
 
                 <!-- Action Buttons -->
                 <div class="header-actions">
-                    <a href="{{ route('student.login') }}" class="header-cta-btn">Login</a>
+                    @if (Auth::guard('student')->check())
+                        <a href="{{ route('student.dashboard') }}" class="header-cta-btn">Dashboard</a>
+                    @else
+                        <a href="{{ route('student.login') }}" class="header-cta-btn">Login</a>
+                    @endif
                     <button id="mobile-menu-btn" type="button" aria-label="Open menu" aria-expanded="false" class="header-menu-btn">
                         <i id="menu-icon-open" data-lucide="align-right" class="header-menu-icon"></i>
                         <i id="menu-icon-close" data-lucide="x" class="header-menu-icon is-hidden"></i>
@@ -123,7 +127,11 @@
                 <a href="{{ route('home') }}#exams" class="header-mobile-link">Exams</a>
                 <a href="{{ route('home') }}#ebooks" class="header-mobile-link">E-Books</a>
                 <div class="header-mobile-cta">
-                    <a href="{{ route('student.login') }}" class="header-cta-btn header-cta-btn--block">Login</a>
+                    @if (Auth::guard('student')->check())
+                        <a href="{{ route('student.dashboard') }}" class="header-cta-btn header-cta-btn--block">Dashboard</a>
+                    @else
+                        <a href="{{ route('student.login') }}" class="header-cta-btn header-cta-btn--block">Login</a>
+                    @endif
                 </div>
             </nav>
         </div>

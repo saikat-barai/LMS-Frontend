@@ -54,7 +54,7 @@
 
 /* Base styling — Anti-FOUC & Smooth Native Scrolling */
 html {
-  overflow-x: hidden;
+  overflow-x: clip;
   -webkit-text-size-adjust: 100%;
 }
 
@@ -63,7 +63,7 @@ body {
   flex-direction: column;
   min-height: 100vh;
   margin: 0;
-  overflow-x: hidden;
+  overflow-x: clip;
   font-family: var(--font-sans);
   color: var(--color-text-main);
   background-color: var(--color-surface-soft);

@@ -20,8 +20,20 @@
                 </div>
 
                 <!-- Login Form -->
+                @if (session('info'))
+                    <div class="mt-5 rounded-xl border border-purple-200 bg-purple-50 px-4 py-3 text-xs font-semibold text-[#3b2670]">
+                        {{ session('info') }}
+                    </div>
+                @endif
+
                 <form action="{{ route('student.login.submit') }}" method="POST" class="mt-6 space-y-4 sm:space-y-5">
                     @csrf
+                    @php
+                        $loginRedirect = old('redirect', $redirectUrl ?? request()->query('redirect'));
+                    @endphp
+                    @if (! empty($loginRedirect))
+                        <input type="hidden" name="redirect" value="{{ $loginRedirect }}">
+                    @endif
                     <!-- Phone or Email -->
                     <div>
                         <label for="login-identity" class="block text-xs font-semibold text-slate-700 sm:text-sm">
@@ -101,7 +113,7 @@
                 <div class="mt-6 border-t border-slate-100 pt-5 text-center">
                     <p class="text-xs text-slate-600 sm:text-sm">
                         Don’t have a student account yet?
-                        <a href="{{ route('student.register') }}" class="font-semibold text-[#3b2670] underline-offset-4 hover:text-[#7c3aed] hover:underline">
+                        <a href="{{ ! empty($loginRedirect) ? route('student.register', ['redirect' => $loginRedirect]) : route('student.register') }}" class="font-semibold text-[#3b2670] underline-offset-4 hover:text-[#7c3aed] hover:underline">
                             Create New Account
                         </a>
                     </p>

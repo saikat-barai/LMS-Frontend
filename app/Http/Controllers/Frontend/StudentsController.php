@@ -21,13 +21,15 @@ class StudentsController extends Controller
 {
     public function __construct(public ImageUploadService $imageUploadService) {}
 
-    public function login(): View|RedirectResponse
+    public function login(Request $request): View|RedirectResponse
     {
         if (Auth::guard('student')->check()) {
-            return redirect()->route('student.dashboard');
+            return redirect()->to($this->safeRedirectUrl($request->query('redirect')));
         }
 
-        return view('frontend.student.login');
+        return view('frontend.student.login', [
+            'redirectUrl' => $request->query('redirect'),
+        ]);
     }
 
     public function authenticate(Request $request): RedirectResponse
@@ -46,13 +48,13 @@ class StudentsController extends Controller
 
         if (! $student || ! Hash::check((string) $validated['password'], (string) $student->password)) {
             return back()
-                ->withInput($request->only('identity', 'remember'))
+                ->withInput($request->only('identity', 'remember', 'redirect'))
                 ->withErrors(['identity' => 'Invalid phone/email or password.']);
         }
 
         if ($student->status !== ClassStatus::Active) {
             return back()
-                ->withInput($request->only('identity', 'remember'))
+                ->withInput($request->only('identity', 'remember', 'redirect'))
                 ->withErrors(['identity' => 'Your student account is currently inactive. Please contact support.']);
         }
 
@@ -60,7 +62,7 @@ class StudentsController extends Controller
         $request->session()->regenerate();
 
         return redirect()
-            ->route('student.dashboard')
+            ->to($this->safeRedirectUrl($request->input('redirect')))
             ->with('success', 'Welcome back, ' . $student->name . '!');
     }
 
@@ -75,10 +77,10 @@ class StudentsController extends Controller
             ->with('success', 'Signed out successfully.');
     }
 
-    public function register(): View|RedirectResponse
+    public function register(Request $request): View|RedirectResponse
     {
         if (Auth::guard('student')->check()) {
-            return redirect()->route('student.dashboard');
+            return redirect()->to($this->safeRedirectUrl($request->query('redirect')));
         }
 
         [$classes, $batches] = $this->loadActiveClassesAndBatches();
@@ -86,6 +88,7 @@ class StudentsController extends Controller
         return view('frontend.student.register', [
             'classes' => $classes,
             'batches' => $batches,
+            'redirectUrl' => $request->query('redirect'),
         ]);
     }
 
@@ -138,18 +141,18 @@ class StudentsController extends Controller
         $request->session()->regenerate();
 
         return redirect()
-            ->route('student.dashboard')
+            ->to($this->safeRedirectUrl($request->input('redirect')))
             ->with('success', 'Student registration completed! Your ID is #' . $student->student_code);
     }
 
     public function dashboard(): View
     {
-        return view('frontend.student.dashboard');
+        return view('frontend.student.dashboard', $this->loadStudentPortalData());
     }
 
     public function courses(): View
     {
-        return view('frontend.student.courses');
+        return view('frontend.student.courses', $this->loadStudentPortalData());
     }
 
     public function exams(): View
@@ -164,7 +167,7 @@ class StudentsController extends Controller
 
     public function orders(): View
     {
-        return view('frontend.student.orders');
+        return view('frontend.student.orders', $this->loadStudentPortalData());
     }
 
     public function orderDetails(): View
@@ -291,6 +294,86 @@ class StudentsController extends Controller
             : collect();
 
         return [$classes, $batches];
+    }
+
+    /**
+     * Load authenticated student's real enrollments, payments, and fee totals.
+     *
+     * @return array{
+     *     student: Student|null,
+     *     enrollments: Collection<int, \App\Models\Enrollment>,
+     *     payments: Collection<int, \App\Models\StudentPayment>,
+     *     totalPayable: int,
+     *     totalPaid: int,
+     *     totalDue: int
+     * }
+     */
+    private function loadStudentPortalData(): array
+    {
+        /** @var Student|null $student */
+        $student = Auth::guard('student')->user();
+
+        if (! $student || ! Schema::hasTable('enrollments')) {
+            return [
+                'student' => $student,
+                'enrollments' => collect(),
+                'payments' => collect(),
+                'totalPayable' => 0,
+                'totalPaid' => 0,
+                'totalDue' => 0,
+            ];
+        }
+
+        $enrollments = $student->enrollments()
+            ->with(['course.academicClass', 'course.batch', 'course.instructors', 'payments'])
+            ->latest('enrolled_at')
+            ->get();
+
+        $payments = Schema::hasTable('student_payments')
+            ? $student->payments()
+                ->with(['course', 'enrollment'])
+                ->latest('paid_at')
+                ->get()
+            : collect();
+
+        return [
+            'student' => $student,
+            'enrollments' => $enrollments,
+            'payments' => $payments,
+            'totalPayable' => (int) $enrollments->sum('payable_amount'),
+            'totalPaid' => (int) $enrollments->sum('paid_amount'),
+            'totalDue' => (int) $enrollments->sum('due_amount'),
+        ];
+    }
+
+    /**
+     * Validate and resolve a safe internal redirect target after student authentication.
+     */
+    private function safeRedirectUrl(?string $redirect): string
+    {
+        $trimmed = trim((string) $redirect);
+        if ($trimmed === '') {
+            return route('student.dashboard');
+        }
+
+        if (str_starts_with($trimmed, '/') && ! str_starts_with($trimmed, '//')) {
+            return $trimmed;
+        }
+
+        $parsedTarget = parse_url($trimmed);
+        if (is_array($parsedTarget) && isset($parsedTarget['host'])) {
+            $requestHost = request()->getHost();
+            $appHost = parse_url((string) config('app.url'), PHP_URL_HOST);
+
+            if (
+                strcasecmp((string) $parsedTarget['host'], $requestHost) === 0
+                || ($appHost && strcasecmp((string) $parsedTarget['host'], (string) $appHost) === 0)
+            ) {
+                return $trimmed;
+            }
+        }
+
+        return route('student.dashboard');
     }
 
     public function classroom(): View
